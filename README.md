@@ -60,15 +60,15 @@ Baseado em `Avaliacao_Sprints_1_e_2_versao_2_0_2026_2` (Tabela 1).
    com um `int` (`.value`) como código.
 3. **Cadastro completo + lista inicial de vulnerabilidades (10%)** — `acoes_ativo.cadastrar_ativo`
    pede id, nome/hostname, responsável, setor/localização, tipo e, opcionalmente, uma lista de
-   vulnerabilidades iniciais (loop de "cadastrar outra?"), tudo gravado em `dados/*.txt` via
-   `persistencia.salvar`.
+   vulnerabilidades iniciais (loop de "cadastrar outra?"), tudo gravado em
+   `dados/inventario.json` via `persistencia.salvar`.
 4. **Busca por id ou nome (10%)** — `acoes_ativo.buscar_ativo_interativo` + `imprimir_ativo`,
    reaproveitado por consulta, atualização, exclusão e ações de vulnerabilidade.
 5. **Atualização (10%)** — `acoes_ativo.atualizar_ativo` permite trocar responsável, setor,
    descrição e tipo, mantendo o valor atual se o campo for deixado em branco.
 6. **Exclusão remove vulnerabilidades associadas (10%)** — `acoes_ativo.excluir_ativo` remove o
    ativo de `Inventario.ativos`; como as vulnerabilidades vivem dentro do próprio `Ativo`, elas
-   somem junto na próxima gravação (não sobra registro órfão em `vulnerabilidades.txt`).
+   somem junto na próxima gravação (não sobra registro órfão no JSON).
 7. **Cadastro de vulnerabilidade a qualquer momento (10%)** — opção 5 do menu
    (`acoes_vulnerabilidade.cadastrar_vulnerabilidade`), com descrição, categoria, severidade
    (baixa/média/alta/crítica) e status (aberta/em tratamento/corrigida/aceita como risco), via
@@ -85,12 +85,12 @@ Baseado em `Avaliacao_Sprints_1_e_2_versao_2_0_2026_2` (Tabela 1).
 
 ## Decisões de design
 
-- **CSV com `;` como separador** em vez de um formato próprio: usa `csv.DictWriter`/`DictReader`
-  da biblioteca padrão, evita bugs de parsing manual e ainda é "arquivo de texto" como pede o
-  enunciado.
-- **Vulnerabilidade não tem id próprio**: ela só existe associada a um ativo (`ativo.vulnerabilidades`)
-  e é persistida via `ativo_id` em `vulnerabilidades.txt` — não há caso de uso que peça buscar uma
-  vulnerabilidade isoladamente.
+- **JSON com campo `tipo`** (Sprint 3) no lugar do CSV da Sprint 2: guarda objetos de subclasses
+  diferentes e aninha as vulnerabilidades no ativo, o que preserva o vínculo sem chave estrangeira.
+  A base CSV antiga é migrada na primeira execução.
+- **Vulnerabilidade tem id numerado pelo `Inventario`** (Sprint 3): a API REST precisa endereçar
+  uma vulnerabilidade isolada (`/ativos/{id}/vulnerabilidades/{id}`); ela continua existindo só
+  dentro de um ativo (composição).
 - **`por_nome` guarda o nome em minúsculo**: busca por hostname fica case-insensitive sem precisar
   normalizar em cada chamada.
 - **Erros de domínio (`ValueError`, `KeyError`) são capturados em `inventario.py`**, não dentro de
