@@ -1,0 +1,129 @@
+/* Tema: todas as cores e medidas em variáveis, trocar aqui muda a página inteira */
+:root {
+  --cor-fundo: #f4f6f9;
+  --cor-painel: #ffffff;
+  --cor-texto: #1d2733;
+  --cor-suave: #5b6878;
+  --cor-destaque: #1f5fbf;
+  --cor-perigo: #b42318;
+  --cor-borda: #d6dce4;
+  --sev-critica: #b42318;
+  --sev-alta: #c4560c;
+  --sev-media: #a77a00;
+  --sev-baixa: #2e7d32;
+  --raio: 8px;
+  --espaco: 1rem;
+  --fonte: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cor-fundo: #11161d;
+    --cor-painel: #1b232d;
+    --cor-texto: #e6ebf1;
+    --cor-suave: #9aa7b6;
+    --cor-destaque: #6ea8ff;
+    --cor-borda: #2e3a48;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--fonte);
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+.topo {
+  padding: var(--espaco) calc(var(--espaco) * 1.5);
+  border-bottom: 1px solid var(--cor-borda);
+}
+.topo h1 { margin: 0; font-size: 1.4rem; }
+.resumo { margin: 0.25rem 0 0; color: var(--cor-suave); }
+
+/* Desktop: barra lateral com formulários + área principal com os cartões */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) 1fr;
+  grid-template-areas:
+    "cadastro lista"
+    "filtros  lista"
+    "cve      lista";
+  align-items: start;
+  gap: var(--espaco);
+  padding: var(--espaco);
+}
+.painel-cadastro { grid-area: cadastro; }
+.painel-filtros { grid-area: filtros; }
+.painel-cve { grid-area: cve; }
+.lista { grid-area: lista; }
+
+.painel {
+  background: var(--cor-painel);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: var(--espaco);
+}
+.painel h2, .lista h2 { margin-top: 0; font-size: 1.1rem; }
+
+label { display: grid; gap: 0.25rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
+input, select, button { font: inherit; padding: 0.45rem 0.6rem; border-radius: var(--raio); }
+input, select { border: 1px solid var(--cor-borda); background: var(--cor-fundo); color: inherit; }
+button {
+  border: 0;
+  background: var(--cor-destaque);
+  color: #fff;
+  cursor: pointer;
+}
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid var(--cor-destaque);
+  outline-offset: 2px;
+}
+
+/* Cartões: o Grid decide quantas colunas cabem (auto-fill) */
+.grade-ativos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--espaco);
+}
+.cartao {
+  display: grid;
+  gap: 0.5rem;
+  background: var(--cor-painel);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: var(--espaco);
+}
+.cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.cartao-nome { margin: 0; font-size: 1rem; word-break: break-word; }
+.etiqueta-tipo {
+  font-size: 0.75rem;
+  color: var(--cor-suave);
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  white-space: nowrap;
+}
+.cartao-dados { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.6rem; margin: 0; }
+.cartao-dados dt { color: var(--cor-suave); }
+.cartao-dados dd { margin: 0; word-break: break-word; }
+.vulnerabilidades { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
+.sev-critica { color: var(--sev-critica); }
+.sev-alta { color: var(--sev-alta); }
+.sev-media { color: var(--sev-media); }
+.sev-baixa { color: var(--sev-baixa); }
+.botao-excluir { background: var(--cor-perigo); justify-self: start; }
+
+.mensagem { padding: 0.6rem; border-radius: var(--raio); border: 1px solid var(--cor-borda); }
+.mensagem.erro { border-color: var(--cor-perigo); color: var(--cor-perigo); }
+.resultado-cve { font-size: 0.9rem; color: var(--cor-suave); }
+
+/* Celular: uma coluna só, lista primeiro e formulários depois */
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: "lista" "filtros" "cadastro" "cve";
+  }
+}

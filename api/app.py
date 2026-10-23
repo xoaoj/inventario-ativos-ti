@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from api.esquemas import AtivoSaida, NovaVulnerabilidade, NovoAtivo, NovoStatus, DadosAtivo
 from api.esquemas import VulnerabilidadeSaida
@@ -20,8 +22,17 @@ from persistencia import ativo_para_dict, vulnerabilidade_para_dict
 from repositorio import RepositorioInventario, RepositorioSqlite
 
 CAMINHO_BANCO_PADRAO = "dados/inventario.db"
+PASTA_WEB = Path(__file__).parent.parent / "web"
 
 app = FastAPI(title="Inventário de Ativos de TI", version="3.0")
+# a interface web é servida pela mesma origem da API, então o navegador não precisa de CORS
+app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")
+
+
+@app.get("/", include_in_schema=False)
+def pagina_inicial() -> RedirectResponse:
+    """A raiz leva para a interface web."""
+    return RedirectResponse("/app/")
 
 
 def obter_repositorio() -> RepositorioInventario:
