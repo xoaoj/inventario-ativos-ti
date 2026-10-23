@@ -1,8 +1,8 @@
 # Inventário de Ativos de TI e Vulnerabilidades
 
 Sistema em Python, via terminal, para cadastrar, consultar, atualizar e excluir ativos de TI
-e suas vulnerabilidades, com persistência em arquivos de texto (CSV). Trabalho individual da
-disciplina de Cibersegurança (UFU, 2026/2 — Sprints 1 e 2).
+e suas vulnerabilidades, com persistência em JSON. Trabalho individual da disciplina de
+Cibersegurança (UFU, 2026/2 — Sprints 1 a 3).
 
 ## Como clonar e rodar
 
@@ -15,27 +15,25 @@ cd inventario-ativos-ti
 python inventario.py
 ```
 
-Não há `requirements.txt` porque o projeto usa só a biblioteca padrão (`csv`, `pathlib`,
-`dataclasses`, `enum`).
+O programa de terminal usa só a biblioteca padrão. As ferramentas de desenvolvimento (testes e
+linters) estão em `requirements-dev.txt`.
 
-Ao rodar, o programa cria uma pasta `dados/` (ignorada pelo git) com dois arquivos-texto que
-funcionam como base de dados:
-
-- `dados/ativos.txt` — um ativo por linha, campos separados por `;`.
-- `dados/vulnerabilidades.txt` — uma vulnerabilidade por linha, referenciando o `ativo_id`.
-
-Eles são recriados a cada `salvar()` (depois de cada ação bem-sucedida no menu) e recarregados
-automaticamente na próxima execução.
+Ao rodar, o programa cria a pasta `dados/` (ignorada pelo git) com `dados/inventario.json`: uma
+lista de ativos, cada um com o campo `tipo` (qual classe recriar) e suas vulnerabilidades
+aninhadas. O arquivo é regravado depois de cada ação bem-sucedida no menu e recarregado na próxima
+execução. Uma base CSV da Sprint 2 (`dados/ativos.txt` e `dados/vulnerabilidades.txt`) é migrada
+automaticamente na primeira execução.
 
 ## Menu
 
 ```
 1 - cadastrar            cadastra um ativo (com opção de já cadastrar vulnerabilidades iniciais)
 2 - consultar             busca por id ou nome/hostname
-3 - atualizar             responsável, setor, tipo, descrição
+3 - atualizar             responsável, setor, tipo, descrição e o campo específico do tipo
 4 - excluir                remove o ativo e suas vulnerabilidades
 5 - cadastrar vulnerabilidade   adiciona vulnerabilidade a um ativo já existente
 6 - ver vulnerabilidades   lista as vulnerabilidades de um ativo
+7 - listar todos           exibe todos os ativos (polimorfismo) e o total por classe
 0 - sair
 ```
 
@@ -43,11 +41,11 @@ automaticamente na próxima execução.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `modelos.py` | Enums (`TipoAtivo`, `Severidade`, `StatusVulnerabilidade`), dataclasses (`Ativo`, `Vulnerabilidade`) e a classe `Inventario` (armazenamento em memória + índices). |
+| `modelos.py` | Enums (`TipoAtivo`, `Severidade`, `StatusVulnerabilidade`), classe abstrata `Ativo` com as subclasses `Notebook`, `Servidor`, `Roteador`, `AtivoGenerico` (ver `docs/orientacao-objetos.md`), `Vulnerabilidade` e a classe `Inventario` (armazenamento em memória + índices). |
 | `entrada.py` | Funções de leitura de input com validação (`ler_int`, `ler_nao_vazio`, `ler_tipo_ativo`, `ler_vulnerabilidade`, etc.). Concentra toda a interação com o terminal que envolve validação/retry. |
 | `acoes_ativo.py` | Casos de uso de ativo: cadastrar, consultar, atualizar, excluir, e a busca interativa reutilizada pelos outros módulos. |
 | `acoes_vulnerabilidade.py` | Casos de uso de vulnerabilidade: cadastrar avulsa, listar. |
-| `persistencia.py` | Leitura/escrita dos arquivos CSV em `dados/`. |
+| `persistencia.py` | Leitura/escrita de `dados/inventario.json` (migra a base CSV antiga automaticamente). |
 | `inventario.py` | Ponto de entrada: monta o menu, despacha para as ações e trata erros de domínio (`ValueError`, `KeyError`) sem derrubar o programa. |
 
 ## Requisitos da avaliação e onde cada um foi atendido

@@ -1,0 +1,79 @@
+[
+  {
+    "tipo": "SERVIDOR",
+    "id": 1,
+    "nome": "srv-web01",
+    "responsavel": "Ana",
+    "setor": "Datacenter",
+    "descricao": "",
+    "endereco_ip": "10.0.0.10",
+    "vulnerabilidades": [
+      {
+        "id": 1,
+        "descricao": "OpenSSL desatualizado",
+        "categoria": "software desatualizado",
+        "severidade": "critica",
+        "status": "aberta"
+      },
+      {
+        "id": 2,
+        "descricao": "SSH com login de root",
+        "categoria": "falha de configuração",
+        "severidade": "alta",
+        "status": "aberta"
+      }
+    ]
+  },
+  {
+    "tipo": "ROTEADOR",
+    "id": 2,
+    "nome": "rt-borda",
+    "responsavel": "Bruno",
+    "setor": "Rede",
+    "descricao": "",
+    "versao_firmware": "1.2.0",
+    "vulnerabilidades": [
+      {
+        "id": 3,
+        "descricao": "Senha padrão de fábrica",
+        "categoria": "senha fraca",
+        "severidade": "alta",
+        "status": "aberta"
+      },
+      {
+        "id": 4,
+        "descricao": "SSH com login de root",
+        "categoria": "falha de configuração",
+        "severidade": "alta",
+        "status": "aberta"
+      }
+    ]
+  },
+  {
+    "tipo": "NOTEBOOK",
+    "id": 3,
+    "nome": "nb-financeiro",
+    "responsavel": "Carla",
+    "setor": "Financeiro",
+    "descricao": "",
+    "sistema_operacional": "Windows 11",
+    "vulnerabilidades": [
+      {
+        "id": 5,
+        "descricao": "Disco sem criptografia",
+        "categoria": "proteção de dados",
+        "severidade": "media",
+        "status": "aberta"
+      }
+    ]
+  },
+  {
+    "tipo": "BANCO_DE_DADOS",
+    "id": 4,
+    "nome": "db-clientes",
+    "responsavel": "Ana",
+    "setor": "Datacenter",
+    "descricao": "",
+    "vulnerabilidades": []
+  }
+]

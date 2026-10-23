@@ -1,6 +1,7 @@
-"""Leitura e gravação do inventário em arquivos-texto CSV na pasta dados/."""
+"""Gravação do inventário em JSON (dados/inventario.json) e leitura, com migração do CSV antigo."""
 
 import csv
+import json
 from pathlib import Path
 
 from modelos import (
@@ -10,102 +11,125 @@ from modelos import (
     StatusVulnerabilidade,
     TipoAtivo,
     Vulnerabilidade,
+    classe_do_tipo,
+    criar_ativo,
 )
 
 PASTA_DADOS = Path("dados")
-ARQ_ATIVOS = PASTA_DADOS / "ativos.txt"
-ARQ_VULNS = PASTA_DADOS / "vulnerabilidades.txt"
+ARQ_JSON = PASTA_DADOS / "inventario.json"
 
-CAMPOS_ATIVO = ["id", "nome", "responsavel", "setor", "tipo", "descricao"]
-CAMPOS_VULN = ["ativo_id", "descricao", "categoria", "severidade", "status"]
-SEPARADOR = ";"
+# formato da Sprint 2, lido só para migrar a base antiga
+ARQ_CSV_ATIVOS = PASTA_DADOS / "ativos.txt"
+ARQ_CSV_VULNS = PASTA_DADOS / "vulnerabilidades.txt"
+SEPARADOR_CSV = ";"
 
 
-def _gravar_csv(caminho: Path, campos: list[str], linhas: list[dict]) -> None:
-    with open(caminho, "w", newline="", encoding="utf-8") as arq:
-        escritor = csv.DictWriter(arq, fieldnames=campos, delimiter=SEPARADOR)
-        escritor.writeheader()
-        escritor.writerows(linhas)
+def vulnerabilidade_para_dict(vuln: Vulnerabilidade) -> dict:
+    """Converte a vulnerabilidade em dicionário serializável."""
+    return {
+        "id": vuln.id,
+        "descricao": vuln.descricao,
+        "categoria": vuln.categoria,
+        "severidade": vuln.severidade.value,
+        "status": vuln.status.value,
+    }
+
+
+def vulnerabilidade_de_dict(dados: dict) -> Vulnerabilidade:
+    """Reconstrói a vulnerabilidade; lança KeyError/ValueError se o dicionário for inválido."""
+    return Vulnerabilidade(
+        id=int(dados.get("id", 0)),
+        descricao=dados["descricao"],
+        categoria=dados["categoria"],
+        severidade=Severidade(dados["severidade"]),
+        status=StatusVulnerabilidade(dados["status"]),
+    )
+
+
+def ativo_para_dict(ativo: Ativo) -> dict:
+    """Converte o ativo em dicionário com o campo 'tipo', que diz qual classe recriar."""
+    return {
+        "tipo": ativo.tipo.name,
+        "id": ativo.id,
+        "nome": ativo.nome,
+        "responsavel": ativo.responsavel,
+        "setor": ativo.setor,
+        "descricao": ativo.descricao,
+        **ativo.extras(),
+        "vulnerabilidades": [vulnerabilidade_para_dict(v) for v in ativo.vulnerabilidades],
+    }
+
+
+def ativo_de_dict(dados: dict) -> Ativo:
+    """Recria o objeto da subclasse indicada por 'tipo', preservando ids e vulnerabilidades."""
+    tipo = TipoAtivo[dados["tipo"]]
+    extras = {campo: dados.get(campo, "") for campo in classe_do_tipo(tipo).CAMPOS_EXTRAS}
+    return criar_ativo(
+        tipo,
+        id=int(dados["id"]),
+        nome=dados["nome"],
+        responsavel=dados["responsavel"],
+        setor=dados["setor"],
+        descricao=dados.get("descricao", ""),
+        vulnerabilidades=[vulnerabilidade_de_dict(v) for v in dados.get("vulnerabilidades", [])],
+        **extras,
+    )
+
+
+def salvar(inventario: Inventario, caminho: Path = ARQ_JSON) -> None:
+    """Grava todos os ativos (com suas vulnerabilidades aninhadas) em JSON."""
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    conteudo = [ativo_para_dict(a) for a in inventario.ativos.values()]
+    caminho.write_text(json.dumps(conteudo, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _carregar_json(caminho: Path, inventario: Inventario) -> None:
+    for dados in json.loads(caminho.read_text(encoding="utf-8")):
+        try:
+            inventario.adicionar(ativo_de_dict(dados))
+        except (ValueError, KeyError, TypeError) as erro:
+            print(f"  ✗ Ativo ignorado em {caminho.name}: {dados.get('id')} ({erro})")
 
 
 def _ler_csv(caminho: Path) -> list[dict]:
-    if not caminho.exists():
-        return []
     with open(caminho, newline="", encoding="utf-8") as arq:
-        return list(csv.DictReader(arq, delimiter=SEPARADOR))
+        return list(csv.DictReader(arq, delimiter=SEPARADOR_CSV))
 
 
-def salvar(inventario: Inventario) -> None:
-    """Grava ativos e vulnerabilidades em dados/, sobrescrevendo os arquivos."""
-    PASTA_DADOS.mkdir(exist_ok=True)
-    ativos = [
-        {
-            "id": ativo.id,
-            "nome": ativo.nome,
-            "responsavel": ativo.responsavel,
-            "setor": ativo.setor,
-            "tipo": ativo.tipo.value,
-            "descricao": ativo.descricao,
-        }
-        for ativo in inventario.ativos.values()
-    ]
-    vulnerabilidades = [
-        {
-            "ativo_id": ativo.id,
-            "descricao": vuln.descricao,
-            "categoria": vuln.categoria,
-            "severidade": vuln.severidade.value,
-            "status": vuln.status.value,
-        }
-        for ativo in inventario.ativos.values()
-        for vuln in ativo.vulnerabilidades
-    ]
-    _gravar_csv(ARQ_ATIVOS, CAMPOS_ATIVO, ativos)
-    _gravar_csv(ARQ_VULNS, CAMPOS_VULN, vulnerabilidades)
-
-
-def _ativo_da_linha(linha: dict) -> Ativo:
-    return Ativo(
-        id=int(linha["id"]),
-        nome=linha["nome"],
-        responsavel=linha["responsavel"],
-        setor=linha["setor"],
-        tipo=TipoAtivo.por_codigo(int(linha["tipo"])),
-        descricao=linha.get("descricao") or "",
-    )
-
-
-def _vulnerabilidade_da_linha(linha: dict) -> Vulnerabilidade:
-    return Vulnerabilidade(
-        descricao=linha["descricao"],
-        categoria=linha["categoria"],
-        severidade=Severidade(linha["severidade"]),
-        status=StatusVulnerabilidade(linha["status"]),
-    )
-
-
-def _carregar_ativos(inventario: Inventario) -> None:
-    for linha in _ler_csv(ARQ_ATIVOS):
+def _migrar_csv(inventario: Inventario) -> None:
+    for linha in _ler_csv(ARQ_CSV_ATIVOS):
         try:
-            inventario.adicionar(_ativo_da_linha(linha))
+            inventario.adicionar(
+                criar_ativo(
+                    TipoAtivo.por_codigo(int(linha["tipo"])),
+                    id=int(linha["id"]),
+                    nome=linha["nome"],
+                    responsavel=linha["responsavel"],
+                    setor=linha["setor"],
+                    descricao=linha.get("descricao") or "",
+                )
+            )
         except (ValueError, KeyError) as erro:
-            print(f"  ✗ Linha ignorada em {ARQ_ATIVOS.name}: {linha} ({erro})")
+            print(f"  ✗ Linha ignorada em {ARQ_CSV_ATIVOS.name}: {linha} ({erro})")
 
-
-def _carregar_vulnerabilidades(inventario: Inventario) -> None:
-    for linha in _ler_csv(ARQ_VULNS):
+    if not ARQ_CSV_VULNS.exists():
+        return
+    for linha in _ler_csv(ARQ_CSV_VULNS):
         try:
             ativo = inventario.buscar_por_id(int(linha["ativo_id"]))
             if ativo is None:
                 raise ValueError("ativo inexistente")
-            ativo.vulnerabilidades.append(_vulnerabilidade_da_linha(linha))
+            inventario.registrar_vulnerabilidade(ativo, vulnerabilidade_de_dict(linha))
         except (ValueError, KeyError) as erro:
-            print(f"  ✗ Linha ignorada em {ARQ_VULNS.name}: {linha} ({erro})")
+            print(f"  ✗ Linha ignorada em {ARQ_CSV_VULNS.name}: {linha} ({erro})")
 
 
-def carregar() -> Inventario:
-    """Monta o inventário a partir de dados/, ignorando linhas inválidas com aviso."""
+def carregar(caminho: Path = ARQ_JSON) -> Inventario:
+    """Lê o JSON; se ele ainda não existir, migra a base CSV da Sprint 2 (se houver)."""
     inventario = Inventario()
-    _carregar_ativos(inventario)
-    _carregar_vulnerabilidades(inventario)
+    if caminho.exists():
+        _carregar_json(caminho, inventario)
+    elif ARQ_CSV_ATIVOS.exists():
+        print("→ Migrando a base CSV antiga para JSON.")
+        _migrar_csv(inventario)
     return inventario
