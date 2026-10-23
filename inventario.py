@@ -1,3 +1,5 @@
+"""Ponto de entrada: menu do inventário de ativos de TI."""
+
 import sys
 
 from acoes_ativo import atualizar_ativo, cadastrar_ativo, consultar_ativo, excluir_ativo
@@ -19,6 +21,7 @@ OPCOES = {
 
 
 def mostrar_menu() -> None:
+    """Imprime as opções do menu principal."""
     print("\n" + "═" * LARGURA_MENU)
     print("  INVENTÁRIO DE ATIVOS DE TI".center(LARGURA_MENU))
     print("═" * LARGURA_MENU)
@@ -38,6 +41,7 @@ ACOES = {
 
 
 def main() -> None:
+    """Carrega a base, executa o laço do menu e salva após cada ação bem-sucedida."""
     inventario = carregar()
     print(f"→ {len(inventario.ativos)} ativo(s) carregado(s) da base.")
     while True:
@@ -58,7 +62,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    # forca UTF-8 na saida: o terminal padrao do Windows (cp1252/850) nao
-    # imprime os simbolos do menu (═ ─ → ✗ ✓) e derruba o programa sem isso.
+    # força UTF-8 na saída: o terminal padrão do Windows (cp1252/850) não
+    # imprime os símbolos do menu (═ ─ → ✗ ✓) e derruba o programa sem isso
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     main()

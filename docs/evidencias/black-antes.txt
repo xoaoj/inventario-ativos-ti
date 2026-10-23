@@ -1,0 +1,170 @@
+--- acoes_vulnerabilidade.py	2026-10-23 21:22:39.336989+00:00
++++ acoes_vulnerabilidade.py	2026-10-23 21:31:37.186122+00:00
+@@ -29,6 +29,6 @@
+     print(f"  Vulnerabilidades do ativo '{ativo.nome}':")
+     for indice, vuln in enumerate(ativo.vulnerabilidades, start=1):
+         print(f"    {indice}. {vuln.descricao}")
+         print(f"       Categoria..: {vuln.categoria}")
+         print(f"       Severidade.: {vuln.severidade.rotulo()}")
+-        print(f"       Status.....: {vuln.status.rotulo()}")
+\ No newline at end of file
++        print(f"       Status.....: {vuln.status.rotulo()}")
+would reformat acoes_vulnerabilidade.py
+--- inventario.py	2026-10-23 21:22:39.338990+00:00
++++ inventario.py	2026-10-23 21:31:37.223993+00:00
+@@ -59,6 +59,6 @@
+ 
+ if __name__ == "__main__":
+     # forca UTF-8 na saida: o terminal padrao do Windows (cp1252/850) nao
+     # imprime os simbolos do menu (═ ─ → ✗ ✓) e derruba o programa sem isso.
+     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+-    main()
+\ No newline at end of file
++    main()
+would reformat inventario.py
+--- modelos.py	2026-10-23 21:22:39.339988+00:00
++++ modelos.py	2026-10-23 21:31:37.269224+00:00
+@@ -56,11 +56,10 @@
+     descricao: str = ""
+     vulnerabilidades: list[Vulnerabilidade] = field(default_factory=list)
+ 
+ 
+ class Inventario:
+-
+     def __init__(self):
+         self.ativos: dict[int, Ativo] = {}
+         self.por_nome: dict[str, int] = {}  # nome/hostname -> id
+ 
+     def adicionar(self, ativo: Ativo) -> None:
+@@ -78,6 +77,6 @@
+ 
+     def remover(self, id_: int) -> Ativo | None:
+         ativo = self.ativos.pop(id_, None)
+         if ativo:
+             self.por_nome.pop(ativo.nome.lower(), None)
+-        return ativo
+\ No newline at end of file
++        return ativo
+would reformat modelos.py
+--- entrada.py	2026-10-23 21:22:39.337988+00:00
++++ entrada.py	2026-10-23 21:31:37.279057+00:00
+@@ -68,6 +68,8 @@
+ def ler_vulnerabilidade() -> Vulnerabilidade:
+     descricao = ler_nao_vazio("Descrição da vulnerabilidade")
+     categoria = ler_nao_vazio("Categoria (ex.: falha de configuração, senha fraca)")
+     severidade = ler_severidade()
+     status = ler_status_vulnerabilidade()
+-    return Vulnerabilidade(descricao=descricao, categoria=categoria, severidade=severidade, status=status)
+\ No newline at end of file
++    return Vulnerabilidade(
++        descricao=descricao, categoria=categoria, severidade=severidade, status=status
++    )
+would reformat entrada.py
+--- acoes_ativo.py	2026-10-23 21:22:39.334990+00:00
++++ acoes_ativo.py	2026-10-23 21:31:37.281030+00:00
+@@ -1,6 +1,13 @@
+-from entrada import confirmar, ler_int, ler_nao_vazio, ler_opcional, ler_tipo_ativo, ler_vulnerabilidade
++from entrada import (
++    confirmar,
++    ler_int,
++    ler_nao_vazio,
++    ler_opcional,
++    ler_tipo_ativo,
++    ler_vulnerabilidade,
++)
+ from modelos import Ativo, Inventario, Vulnerabilidade
+ 
+ 
+ def _ler_vulnerabilidades_iniciais() -> list[Vulnerabilidade]:
+     """Pergunta se o usuario quer cadastrar vulnerabilidades ja no cadastro do
+@@ -34,11 +41,13 @@
+         tipo=tipo,
+         descricao=descricao,
+         vulnerabilidades=vulnerabilidades,
+     )
+     inventario.adicionar(ativo)  # lanca ValueError se o id ja existir
+-    print(f"  ✓ Ativo '{nome}' cadastrado (id {id_}, {len(vulnerabilidades)} vulnerabilidade(s) inicial(is)).")
++    print(
++        f"  ✓ Ativo '{nome}' cadastrado (id {id_}, {len(vulnerabilidades)} vulnerabilidade(s) inicial(is))."
++    )
+ 
+ 
+ def buscar_ativo_interativo(inventario: Inventario) -> Ativo | None:
+     print("  Buscar por:")
+     print("    [1] Id")
+@@ -97,6 +106,6 @@
+     ativo = inventario.remover(id_)
+     if ativo is None:
+         print("  ✗ Ativo não encontrado.")
+         return
+     qtd_vulns = len(ativo.vulnerabilidades)
+-    print(f"  ✓ Ativo '{ativo.nome}' removido (junto com {qtd_vulns} vulnerabilidade(s)).")
+\ No newline at end of file
++    print(f"  ✓ Ativo '{ativo.nome}' removido (junto com {qtd_vulns} vulnerabilidade(s)).")
+would reformat acoes_ativo.py
+--- persistencia.py	2026-10-23 21:22:39.340987+00:00
++++ persistencia.py	2026-10-23 21:31:37.317072+00:00
+@@ -20,31 +20,35 @@
+ 
+     with _abrir_escrita(ARQ_ATIVOS) as arq:
+         escritor = csv.DictWriter(arq, fieldnames=CAMPOS_ATIVO, delimiter=";")
+         escritor.writeheader()
+         for ativo in inventario.ativos.values():
+-            escritor.writerow({
+-                "id": ativo.id,
+-                "nome": ativo.nome,
+-                "responsavel": ativo.responsavel,
+-                "setor": ativo.setor,
+-                "tipo": ativo.tipo.value,
+-                "descricao": ativo.descricao,
+-            })
++            escritor.writerow(
++                {
++                    "id": ativo.id,
++                    "nome": ativo.nome,
++                    "responsavel": ativo.responsavel,
++                    "setor": ativo.setor,
++                    "tipo": ativo.tipo.value,
++                    "descricao": ativo.descricao,
++                }
++            )
+ 
+     with _abrir_escrita(ARQ_VULNS) as arq:
+         escritor = csv.DictWriter(arq, fieldnames=CAMPOS_VULN, delimiter=";")
+         escritor.writeheader()
+         for ativo in inventario.ativos.values():
+             for vuln in ativo.vulnerabilidades:
+-                escritor.writerow({
+-                    "ativo_id": ativo.id,
+-                    "descricao": vuln.descricao,
+-                    "categoria": vuln.categoria,
+-                    "severidade": vuln.severidade.value,
+-                    "status": vuln.status.value,
+-                })
++                escritor.writerow(
++                    {
++                        "ativo_id": ativo.id,
++                        "descricao": vuln.descricao,
++                        "categoria": vuln.categoria,
++                        "severidade": vuln.severidade.value,
++                        "status": vuln.status.value,
++                    }
++                )
+ 
+ 
+ def carregar() -> Inventario:
+     inventario = Inventario()
+ 
+@@ -83,6 +87,6 @@
+                     )
+                     ativo.vulnerabilidades.append(vuln)
+                 except (ValueError, KeyError) as erro:
+                     print(f"  ✗ Linha ignorada em {ARQ_VULNS.name}: {linha} ({erro})")
+ 
+-    return inventario
+\ No newline at end of file
++    return inventario
+would reformat persistencia.py
+
+Oh no! 💥 💔 💥
+6 files would be reformatted.
