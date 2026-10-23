@@ -15,6 +15,9 @@ from pathlib import Path
 
 import httpx
 
+from exemplos.dados_exemplo import inventario_exemplo
+from persistencia import ativo_para_dict
+
 ESPERA_MAXIMA_S = 15
 
 
@@ -55,6 +58,7 @@ def main() -> None:
     base_url = f"http://127.0.0.1:{porta}"
     with tempfile.TemporaryDirectory() as pasta:
         ambiente = {**os.environ, "INVENTARIO_DB": str(Path(pasta) / "demo.db")}
+        # sem "with": o servidor precisa ficar no ar durante as chamadas; o finally o encerra
         servidor = subprocess.Popen(  # pylint: disable=consider-using-with
             [sys.executable, "-m", "uvicorn", "api.app:app", "--port", str(porta)],
             env=ambiente,
@@ -65,12 +69,9 @@ def main() -> None:
             aguardar_servidor(base_url)
             print(f"API rodando em {base_url}")
             servidor_web = {
-                "id": 1,
-                "tipo": "SERVIDOR",
-                "nome": "srv-web01",
-                "responsavel": "Ana",
-                "setor": "Datacenter",
-                "endereco_ip": "10.0.0.10",
+                campo: valor
+                for campo, valor in ativo_para_dict(inventario_exemplo().buscar_por_id(1)).items()
+                if campo != "vulnerabilidades"
             }
             with httpx.Client(base_url=base_url, timeout=5) as cliente:
                 chamar(cliente, "POST", "/ativos", servidor_web)

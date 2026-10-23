@@ -58,7 +58,7 @@ Requisições e respostas capturadas com a API rodando (`python -m exemplos.demo
 
 ```http
 POST /ativos
-{"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "endereco_ip": "10.0.0.10"}
+{"tipo": "SERVIDOR", "id": 1, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
 
 201 Created
 {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": []}

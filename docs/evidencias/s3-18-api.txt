@@ -1,17 +1,17 @@
-API rodando em http://127.0.0.1:56272
+API rodando em http://127.0.0.1:56579
 
 > POST /ativos
-  {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "endereco_ip": "10.0.0.10"}
+  {"tipo": "SERVIDOR", "id": 1, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
 < 201 Created
   {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": []}
 
 > POST /ativos
-  {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "endereco_ip": "10.0.0.10"}
+  {"tipo": "SERVIDOR", "id": 1, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
 < 409 Conflict
   {"detail": "Já existe um ativo com ID 1."}
 
 > POST /ativos
-  {"id": 2, "tipo": "IMPRESSORA", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "endereco_ip": "10.0.0.10"}
+  {"tipo": "IMPRESSORA", "id": 2, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
 < 422 Unprocessable Content
   {"detail": [{"type": "value_error", "loc": ["body", "tipo"], "msg": "Value error, tipo deve ser um de NOTEBOOK, SERVIDOR, ROTEADOR, SOFTWARE_LICENCIADO, APLICACAO_WEB, BANCO_DE_DADOS", "input": "IMPRESSORA", "ctx": {"error": {}}}]}
 
@@ -25,7 +25,7 @@ API rodando em http://127.0.0.1:56272
   [{"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": [{"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "aberta", "id": 1}]}]
 
 > PUT /ativos/1
-  {"tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Beatriz", "setor": "Datacenter", "endereco_ip": "10.0.0.10"}
+  {"tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Beatriz", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
 < 200 OK
   {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Beatriz", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": [{"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "aberta", "id": 1}]}
 
