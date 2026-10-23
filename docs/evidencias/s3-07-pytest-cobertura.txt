@@ -1,0 +1,57 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-7.4.3, pluggy-1.6.0 -- C:\Program Files\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: C:\xoaoj\ufu-ciberseguranca\2026-2\trabalho-02\projeto
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-0.21.1, cov-4.1.0, mock-3.12.0, anyio-3.7.1
+asyncio: mode=Mode.STRICT
+collecting ... collected 32 items
+
+tests/test_acoes.py::test_cadastro_valido_de_notebook PASSED             [  3%]
+tests/test_acoes.py::test_cadastro_repete_perguntas_com_entradas_invalidas PASSED [  6%]
+tests/test_acoes.py::test_cadastro_com_id_duplicado_lanca_erro PASSED    [  9%]
+tests/test_acoes.py::test_cadastro_com_vulnerabilidades_iniciais PASSED  [ 12%]
+tests/test_acoes.py::test_atualizacao_mantem_campos_em_branco PASSED     [ 15%]
+tests/test_acoes.py::test_atualizacao_troca_o_tipo_preservando_vulnerabilidades PASSED [ 18%]
+tests/test_acoes.py::test_exclusao_remove_ativo_e_vulnerabilidades PASSED [ 21%]
+tests/test_acoes.py::test_exclusao_de_inexistente_avisa PASSED           [ 25%]
+tests/test_acoes.py::test_consulta_por_nome_mostra_campos_da_subclasse PASSED [ 28%]
+tests/test_acoes.py::test_consulta_de_inexistente_avisa PASSED           [ 31%]
+tests/test_acoes.py::test_listagem_polimorfica_com_resumo_por_classe PASSED [ 34%]
+tests/test_acoes.py::test_listagem_vazia PASSED                          [ 37%]
+tests/test_acoes.py::test_ver_vulnerabilidades_sem_registros PASSED      [ 40%]
+tests/test_acoes.py::test_ver_vulnerabilidades_lista_com_id PASSED       [ 43%]
+tests/test_acoes.py::test_mensagem_de_intervalo_so_com_minimo PASSED     [ 46%]
+tests/test_menu.py::test_menu_salva_apos_acao_e_trata_erro_sem_encerrar PASSED [ 50%]
+tests/test_menu.py::test_erro_de_dominio_e_mostrado_e_o_menu_continua PASSED [ 53%]
+tests/test_modelos_unittest.py::TestHierarquia::test_ativo_e_abstrato PASSED [ 56%]
+tests/test_modelos_unittest.py::TestHierarquia::test_converter_tipo_mantem_id_e_vulnerabilidades PASSED [ 59%]
+tests/test_modelos_unittest.py::TestHierarquia::test_fabrica_escolhe_a_subclasse_pelo_tipo PASSED [ 62%]
+tests/test_modelos_unittest.py::TestHierarquia::test_subclasse_sobrescreve_exibir_detalhes_reaproveitando_a_base PASSED [ 65%]
+tests/test_modelos_unittest.py::TestInventario::test_busca_por_nome_ignora_maiusculas PASSED [ 68%]
+tests/test_modelos_unittest.py::TestInventario::test_id_duplicado_e_rejeitado PASSED [ 71%]
+tests/test_modelos_unittest.py::TestInventario::test_nome_duplicado_e_rejeitado PASSED [ 75%]
+tests/test_modelos_unittest.py::TestInventario::test_remover_inexistente_devolve_none PASSED [ 78%]
+tests/test_modelos_unittest.py::TestInventario::test_remover_limpa_os_dois_indices PASSED [ 81%]
+tests/test_modelos_unittest.py::TestInventario::test_vulnerabilidades_recebem_ids_sequenciais_entre_ativos PASSED [ 84%]
+tests/test_persistencia.py::test_salvar_e_carregar_preserva_classes_dados_e_ids PASSED [ 87%]
+tests/test_persistencia.py::test_json_tem_campo_tipo_e_vulnerabilidades_aninhadas PASSED [ 90%]
+tests/test_persistencia.py::test_sem_arquivos_o_inventario_comeca_vazio PASSED [ 93%]
+tests/test_persistencia.py::test_ativo_invalido_no_json_e_ignorado_com_aviso PASSED [ 96%]
+tests/test_persistencia.py::test_migra_a_base_csv_da_sprint_2 PASSED     [100%]
+
+---------- coverage: platform win32, python 3.13.7-final-0 -----------
+Name                       Stmts   Miss  Cover   Missing
+--------------------------------------------------------
+acoes_ativo.py                90      5    94%   103-104, 140-143
+acoes_vulnerabilidade.py      27      4    85%   13-14, 25-26
+entrada.py                    58      1    98%   34
+inventario.py                 36      4    89%   63-64, 75-76
+modelos.py                   135      3    98%   99, 148, 218
+persistencia.py               56      3    95%   112-113, 116
+--------------------------------------------------------
+TOTAL                        402     20    95%
+
+
+============================= 32 passed in 0.46s ==============================
