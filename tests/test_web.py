@@ -25,7 +25,7 @@ def test_raiz_redireciona_para_a_interface(cliente):
     [
         ("/app/", "text/html", 'id="grade-ativos"'),
         ("/app/estilos.css", "text/css", "grid-template-areas"),
-        ("/app/app.js", "javascript", "function renderizar"),
+        ("/app/app.js", "javascript", "async function requisitar"),
     ],
 )
 def test_arquivos_estaticos_sao_servidos(cliente, caminho, tipo, trecho):

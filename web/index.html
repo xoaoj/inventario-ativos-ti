@@ -52,7 +52,16 @@
         </select>
       </label>
       <label>Buscar por nome ou responsável <input id="filtro-texto" type="search"></label>
-      <button id="botao-recarregar" type="button">Recarregar</button>
+      <button id="botao-recarregar" type="button">Recarregar da API</button>
+    </section>
+
+    <section class="painel painel-cve" aria-labelledby="titulo-cve">
+      <h2 id="titulo-cve">Consultar CVE (API pública)</h2>
+      <form id="form-cve">
+        <label>Identificador <input name="cve" value="CVE-2014-0160" pattern="CVE-\d{4}-\d{4,}" required></label>
+        <button type="submit">Consultar</button>
+      </form>
+      <p id="resultado-cve" class="resultado-cve" aria-live="polite"></p>
     </section>
 
     <section class="lista" aria-labelledby="titulo-lista">

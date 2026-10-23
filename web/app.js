@@ -1,34 +1,11 @@
 "use strict";
 
-// S3_16: dados simulados em memória (arrays e objetos JS). A S3_17 troca esta fonte pela API.
-const ATIVOS_SIMULADOS = [
-  {
-    id: 1, tipo: "SERVIDOR", nome: "srv-web01", responsavel: "Ana", setor: "Datacenter",
-    endereco_ip: "10.0.0.10",
-    vulnerabilidades: [
-      { id: 1, descricao: "OpenSSL desatualizado", severidade: "critica", status: "aberta" },
-      { id: 2, descricao: "SSH com login de root", severidade: "alta", status: "aberta" },
-    ],
-  },
-  {
-    id: 2, tipo: "ROTEADOR", nome: "rt-borda", responsavel: "Bruno", setor: "Rede",
-    versao_firmware: "1.2.0",
-    vulnerabilidades: [
-      { id: 3, descricao: "Senha padrão de fábrica", severidade: "alta", status: "aberta" },
-    ],
-  },
-  {
-    id: 3, tipo: "NOTEBOOK", nome: "nb-financeiro", responsavel: "Carla", setor: "Financeiro",
-    sistema_operacional: "Windows 11",
-    vulnerabilidades: [
-      { id: 4, descricao: "Disco sem criptografia", severidade: "media", status: "corrigida" },
-    ],
-  },
-  {
-    id: 4, tipo: "BANCO_DE_DADOS", nome: "db-clientes", responsavel: "Ana", setor: "Datacenter",
-    vulnerabilidades: [],
-  },
-];
+// A página é servida pela própria API (/app), então os caminhos da API são relativos à mesma
+// origem e não há problema de CORS.
+const TEMPO_LIMITE_MS = 5000;
+const TENTATIVAS_AO_CARREGAR = 3;
+const ESPERA_ENTRE_TENTATIVAS_MS = 800;
+const URL_CVE_PUBLICA = "https://cve.circl.lu/api/cve/";
 
 const ROTULOS_TIPO = {
   NOTEBOOK: "Notebook",
@@ -59,7 +36,82 @@ const elementos = {
   filtroTipo: document.getElementById("filtro-tipo"),
   filtroTexto: document.getElementById("filtro-texto"),
   botaoRecarregar: document.getElementById("botao-recarregar"),
+  formCve: document.getElementById("form-cve"),
+  resultadoCve: document.getElementById("resultado-cve"),
 };
+
+// ------------------------------------------------------------------ comunicação
+
+/** Promise criada à mão: resolve depois de `ms` milissegundos. */
+function esperar(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+class ErroHttp extends Error {
+  constructor(status, mensagem) {
+    super(mensagem);
+    this.status = status;
+  }
+}
+
+/** Extrai a mensagem de erro do corpo devolvido pela API (FastAPI usa `detail`). */
+async function mensagemDeErro(resposta) {
+  try {
+    const { detail } = await resposta.json();
+    if (Array.isArray(detail)) {
+      return detail.map((erro) => `${erro.loc.at(-1)}: ${erro.msg}`).join("; ");
+    }
+    return detail || resposta.statusText;
+  } catch {
+    return `${resposta.status} ${resposta.statusText}`;
+  }
+}
+
+/**
+ * fetch com tempo limite (AbortController) e erros traduzidos para mensagens legíveis.
+ * Devolve o JSON da resposta, ou null quando a API responde 204 (sem corpo).
+ */
+async function requisitar(url, { metodo = "GET", corpo } = {}) {
+  const controle = new AbortController();
+  const temporizador = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
+  const opcoes = { method: metodo, signal: controle.signal };
+  if (corpo !== undefined) {
+    opcoes.headers = { "Content-Type": "application/json" };
+    opcoes.body = JSON.stringify(corpo);
+  }
+  try {
+    const resposta = await fetch(url, opcoes);
+    if (!resposta.ok) {
+      throw new ErroHttp(resposta.status, await mensagemDeErro(resposta));
+    }
+    return resposta.status === 204 ? null : await resposta.json();
+  } catch (erro) {
+    if (erro.name === "AbortError") {
+      throw new Error("O servidor demorou demais para responder.");
+    }
+    if (erro instanceof TypeError) {
+      throw new Error("Sem conexão com o servidor. Ele está rodando?");
+    }
+    throw erro;
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+/** Repete a operação em falha de rede (ex.: API ainda subindo); erros HTTP não são repetidos. */
+async function comNovasTentativas(operacao) {
+  for (let tentativa = 1; ; tentativa += 1) {
+    try {
+      return await operacao();
+    } catch (erro) {
+      const ultimaTentativa = tentativa === TENTATIVAS_AO_CARREGAR;
+      if (erro instanceof ErroHttp || ultimaTentativa) {
+        throw erro;
+      }
+      await esperar(ESPERA_ENTRE_TENTATIVAS_MS * tentativa);
+    }
+  }
+}
 
 // ------------------------------------------------------------------ tela
 
@@ -141,12 +193,18 @@ function atualizarCampoExtra() {
   }
 }
 
-// ------------------------------------------------------------------ ações (em memória)
+// ------------------------------------------------------------------ ações
 
-function carregarAtivos() {
-  estado.ativos = ATIVOS_SIMULADOS.map((ativo) => ({ ...ativo })); // cópia: "recarregar" desfaz
-  mostrarMensagem("");
-  renderizar();
+async function carregarAtivos() {
+  mostrarMensagem("Carregando ativos…");
+  try {
+    estado.ativos = await comNovasTentativas(() => requisitar("/ativos"));
+    mostrarMensagem("");
+    renderizar();
+  } catch (erro) {
+    elementos.resumo.textContent = "Não foi possível carregar os ativos.";
+    mostrarMensagem(erro.message, true);
+  }
 }
 
 function dadosDoFormulario(form) {
@@ -157,28 +215,56 @@ function dadosDoFormulario(form) {
   if (campoExtra) {
     ativo[campoExtra.campo] = extra;
   }
-  return { ...ativo, vulnerabilidades: [] };
+  return ativo;
 }
 
-function cadastrarAtivo(evento) {
+async function cadastrarAtivo(evento) {
   evento.preventDefault();
   const form = evento.currentTarget;
-  const ativo = dadosDoFormulario(form);
-  if (!ativo.id || !ativo.nome || estado.ativos.some((outro) => outro.id === ativo.id)) {
-    mostrarMensagem("Informe um id novo e o nome do ativo.", true);
-    return;
+  try {
+    const criado = await requisitar("/ativos", { metodo: "POST", corpo: dadosDoFormulario(form) });
+    estado.ativos.push(criado);
+    form.reset();
+    atualizarCampoExtra();
+    mostrarMensagem(`Ativo "${criado.nome}" cadastrado.`);
+    renderizar();
+  } catch (erro) {
+    const prefixo = erro.status === 409 ? "Já cadastrado: " : "Erro ao cadastrar: ";
+    mostrarMensagem(prefixo + erro.message, true);
   }
-  estado.ativos.push(ativo);
-  form.reset();
-  atualizarCampoExtra();
-  mostrarMensagem(`Ativo "${ativo.nome}" cadastrado.`);
-  renderizar();
 }
 
-function excluirAtivo(ativo) {
-  estado.ativos = estado.ativos.filter((outro) => outro.id !== ativo.id);
-  mostrarMensagem(`Ativo "${ativo.nome}" excluído.`);
-  renderizar();
+async function excluirAtivo(ativo) {
+  const qtd = ativo.vulnerabilidades.length;
+  if (!window.confirm(`Excluir "${ativo.nome}" e suas ${qtd} vulnerabilidade(s)?`)) {
+    return;
+  }
+  try {
+    await requisitar(`/ativos/${ativo.id}`, { metodo: "DELETE" });
+    estado.ativos = estado.ativos.filter((outro) => outro.id !== ativo.id);
+    mostrarMensagem(`Ativo "${ativo.nome}" excluído.`);
+    renderizar();
+  } catch (erro) {
+    mostrarMensagem(`Erro ao excluir: ${erro.message}`, true);
+  }
+}
+
+/** Exercício 3 do S3_17: consome uma API pública (CIRCL CVE Search, sem chave). */
+async function consultarCve(evento) {
+  evento.preventDefault();
+  const id = evento.currentTarget.cve.value.trim().toUpperCase();
+  elementos.resultadoCve.textContent = "Consultando…";
+  try {
+    const registro = await requisitar(URL_CVE_PUBLICA + encodeURIComponent(id));
+    const descricoes = registro?.containers?.cna?.descriptions ?? [];
+    const emIngles = descricoes.find((d) => d.lang.startsWith("en")) ?? descricoes[0];
+    elementos.resultadoCve.textContent = emIngles
+      ? `${id}: ${emIngles.value}`
+      : `${id} não encontrada.`;
+  } catch (erro) {
+    elementos.resultadoCve.textContent =
+      erro.status === 404 ? `${id} não encontrada.` : `Falha na consulta: ${erro.message}`;
+  }
 }
 
 // ------------------------------------------------------------------ início
@@ -188,6 +274,7 @@ elementos.formAtivo.tipo.addEventListener("change", atualizarCampoExtra);
 elementos.filtroTipo.addEventListener("change", renderizar);
 elementos.filtroTexto.addEventListener("input", renderizar);
 elementos.botaoRecarregar.addEventListener("click", carregarAtivos);
+elementos.formCve.addEventListener("submit", consultarCve);
 
 atualizarCampoExtra();
 carregarAtivos();
