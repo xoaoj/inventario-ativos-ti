@@ -9,6 +9,7 @@ from acoes_ativo import (
     excluir_ativo,
     listar_ativos,
 )
+from acoes_relatorios import fila_de_tratamento, relatorios
 from acoes_vulnerabilidade import cadastrar_vulnerabilidade, ver_vulnerabilidades
 from entrada import ler_int
 from persistencia import carregar, salvar
@@ -23,6 +24,8 @@ OPCOES = {
     5: "Cadastrar vulnerabilidade",
     6: "Ver vulnerabilidades",
     7: "Listar todos os ativos",
+    8: "Relatórios",
+    9: "Fila de tratamento",
     0: "Sair",
 }
 
@@ -45,6 +48,8 @@ ACOES = {
     5: cadastrar_vulnerabilidade,
     6: ver_vulnerabilidades,
     7: listar_ativos,
+    8: relatorios,
+    9: fila_de_tratamento,
 }
 
 
