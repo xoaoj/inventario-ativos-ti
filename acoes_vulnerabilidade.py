@@ -12,8 +12,9 @@ def cadastrar_vulnerabilidade(inventario: Inventario) -> None:
     if ativo is None:
         print(MSG_NAO_ENCONTRADO)
         return
-    ativo.vulnerabilidades.append(ler_vulnerabilidade())
-    print(f"  ✓ Vulnerabilidade cadastrada no ativo '{ativo.nome}'.")
+    vuln = ler_vulnerabilidade()
+    inventario.registrar_vulnerabilidade(ativo, vuln)
+    print(f"  ✓ Vulnerabilidade {vuln.id} cadastrada no ativo '{ativo.nome}'.")
 
 
 def ver_vulnerabilidades(inventario: Inventario) -> None:
@@ -28,8 +29,8 @@ def ver_vulnerabilidades(inventario: Inventario) -> None:
         return
 
     print(f"  Vulnerabilidades do ativo '{ativo.nome}':")
-    for indice, vuln in enumerate(ativo.vulnerabilidades, start=1):
-        print(f"    {indice}. {vuln.descricao}")
+    for vuln in ativo.vulnerabilidades:
+        print(f"    #{vuln.id} {vuln.descricao}")
         print(f"       Categoria..: {vuln.categoria}")
         print(f"       Severidade.: {vuln.severidade.rotulo()}")
         print(f"       Status.....: {vuln.status.rotulo()}")

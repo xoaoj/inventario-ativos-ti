@@ -1,0 +1,37 @@
+== Polimorfismo: o mesmo exibir_detalhes() em classes diferentes ==
+[Servidor]
+    Id..........: 1
+    Nome........: srv-web01
+    Responsável.: Ana
+    Setor.......: Datacenter
+    Tipo........: Servidor
+    IP..........: 10.0.0.10
+[Roteador]
+    Id..........: 2
+    Nome........: rt-borda
+    Responsável.: Bruno
+    Setor.......: Rede
+    Tipo........: Roteador
+    Firmware....: 1.2.0
+[Notebook]
+    Id..........: 3
+    Nome........: nb-financeiro
+    Responsável.: Carla
+    Setor.......: Financeiro
+    Tipo........: Notebook
+    Sist. oper..: Windows 11
+[AtivoGenerico]
+    Id..........: 4
+    Nome........: db-clientes
+    Responsável.: Ana
+    Setor.......: Datacenter
+    Tipo........: Banco de dados
+
+== isinstance() ==
+{'Notebooks': 1, 'Servidores': 1, 'Roteadores': 1, 'Outros': 1}
+
+== JSON gravado em inventario-exemplo.json e recarregado ==
+id 1: Servidor      mesma classe=True mesmos dados=True vulnerabilidades=[1, 2]
+id 2: Roteador      mesma classe=True mesmos dados=True vulnerabilidades=[3, 4]
+id 3: Notebook      mesma classe=True mesmos dados=True vulnerabilidades=[5]
+id 4: AtivoGenerico mesma classe=True mesmos dados=True vulnerabilidades=[]

@@ -2,7 +2,13 @@
 
 import sys
 
-from acoes_ativo import atualizar_ativo, cadastrar_ativo, consultar_ativo, excluir_ativo
+from acoes_ativo import (
+    atualizar_ativo,
+    cadastrar_ativo,
+    consultar_ativo,
+    excluir_ativo,
+    listar_ativos,
+)
 from acoes_vulnerabilidade import cadastrar_vulnerabilidade, ver_vulnerabilidades
 from entrada import ler_int
 from persistencia import carregar, salvar
@@ -16,6 +22,7 @@ OPCOES = {
     4: "Excluir ativo",
     5: "Cadastrar vulnerabilidade",
     6: "Ver vulnerabilidades",
+    7: "Listar todos os ativos",
     0: "Sair",
 }
 
@@ -37,6 +44,7 @@ ACOES = {
     4: excluir_ativo,
     5: cadastrar_vulnerabilidade,
     6: ver_vulnerabilidades,
+    7: listar_ativos,
 }
 
 

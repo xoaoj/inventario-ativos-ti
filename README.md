@@ -1,8 +1,8 @@
 # Inventário de Ativos de TI e Vulnerabilidades
 
 Sistema em Python, via terminal, para cadastrar, consultar, atualizar e excluir ativos de TI
-e suas vulnerabilidades, com persistência em arquivos de texto (CSV). Trabalho individual da
-disciplina de Cibersegurança (UFU, 2026/2 — Sprints 1 e 2).
+e suas vulnerabilidades, com persistência em JSON. Trabalho individual da disciplina de
+Cibersegurança (UFU, 2026/2 — Sprints 1 a 3).
 
 ## Como clonar e rodar
 
@@ -15,27 +15,25 @@ cd inventario-ativos-ti
 python inventario.py
 ```
 
-Não há `requirements.txt` porque o projeto usa só a biblioteca padrão (`csv`, `pathlib`,
-`dataclasses`, `enum`).
+O programa de terminal usa só a biblioteca padrão. As ferramentas de desenvolvimento (testes e
+linters) estão em `requirements-dev.txt`.
 
-Ao rodar, o programa cria uma pasta `dados/` (ignorada pelo git) com dois arquivos-texto que
-funcionam como base de dados:
-
-- `dados/ativos.txt` — um ativo por linha, campos separados por `;`.
-- `dados/vulnerabilidades.txt` — uma vulnerabilidade por linha, referenciando o `ativo_id`.
-
-Eles são recriados a cada `salvar()` (depois de cada ação bem-sucedida no menu) e recarregados
-automaticamente na próxima execução.
+Ao rodar, o programa cria a pasta `dados/` (ignorada pelo git) com `dados/inventario.json`: uma
+lista de ativos, cada um com o campo `tipo` (qual classe recriar) e suas vulnerabilidades
+aninhadas. O arquivo é regravado depois de cada ação bem-sucedida no menu e recarregado na próxima
+execução. Uma base CSV da Sprint 2 (`dados/ativos.txt` e `dados/vulnerabilidades.txt`) é migrada
+automaticamente na primeira execução.
 
 ## Menu
 
 ```
 1 - cadastrar            cadastra um ativo (com opção de já cadastrar vulnerabilidades iniciais)
 2 - consultar             busca por id ou nome/hostname
-3 - atualizar             responsável, setor, tipo, descrição
+3 - atualizar             responsável, setor, tipo, descrição e o campo específico do tipo
 4 - excluir                remove o ativo e suas vulnerabilidades
 5 - cadastrar vulnerabilidade   adiciona vulnerabilidade a um ativo já existente
 6 - ver vulnerabilidades   lista as vulnerabilidades de um ativo
+7 - listar todos           exibe todos os ativos (polimorfismo) e o total por classe
 0 - sair
 ```
 
@@ -43,11 +41,11 @@ automaticamente na próxima execução.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `modelos.py` | Enums (`TipoAtivo`, `Severidade`, `StatusVulnerabilidade`), dataclasses (`Ativo`, `Vulnerabilidade`) e a classe `Inventario` (armazenamento em memória + índices). |
+| `modelos.py` | Enums (`TipoAtivo`, `Severidade`, `StatusVulnerabilidade`), classe abstrata `Ativo` com as subclasses `Notebook`, `Servidor`, `Roteador`, `AtivoGenerico` (ver `docs/orientacao-objetos.md`), `Vulnerabilidade` e a classe `Inventario` (armazenamento em memória + índices). |
 | `entrada.py` | Funções de leitura de input com validação (`ler_int`, `ler_nao_vazio`, `ler_tipo_ativo`, `ler_vulnerabilidade`, etc.). Concentra toda a interação com o terminal que envolve validação/retry. |
 | `acoes_ativo.py` | Casos de uso de ativo: cadastrar, consultar, atualizar, excluir, e a busca interativa reutilizada pelos outros módulos. |
 | `acoes_vulnerabilidade.py` | Casos de uso de vulnerabilidade: cadastrar avulsa, listar. |
-| `persistencia.py` | Leitura/escrita dos arquivos CSV em `dados/`. |
+| `persistencia.py` | Leitura/escrita de `dados/inventario.json` (migra a base CSV antiga automaticamente). |
 | `inventario.py` | Ponto de entrada: monta o menu, despacha para as ações e trata erros de domínio (`ValueError`, `KeyError`) sem derrubar o programa. |
 
 ## Requisitos da avaliação e onde cada um foi atendido
@@ -62,15 +60,15 @@ Baseado em `Avaliacao_Sprints_1_e_2_versao_2_0_2026_2` (Tabela 1).
    com um `int` (`.value`) como código.
 3. **Cadastro completo + lista inicial de vulnerabilidades (10%)** — `acoes_ativo.cadastrar_ativo`
    pede id, nome/hostname, responsável, setor/localização, tipo e, opcionalmente, uma lista de
-   vulnerabilidades iniciais (loop de "cadastrar outra?"), tudo gravado em `dados/*.txt` via
-   `persistencia.salvar`.
+   vulnerabilidades iniciais (loop de "cadastrar outra?"), tudo gravado em
+   `dados/inventario.json` via `persistencia.salvar`.
 4. **Busca por id ou nome (10%)** — `acoes_ativo.buscar_ativo_interativo` + `imprimir_ativo`,
    reaproveitado por consulta, atualização, exclusão e ações de vulnerabilidade.
 5. **Atualização (10%)** — `acoes_ativo.atualizar_ativo` permite trocar responsável, setor,
    descrição e tipo, mantendo o valor atual se o campo for deixado em branco.
 6. **Exclusão remove vulnerabilidades associadas (10%)** — `acoes_ativo.excluir_ativo` remove o
    ativo de `Inventario.ativos`; como as vulnerabilidades vivem dentro do próprio `Ativo`, elas
-   somem junto na próxima gravação (não sobra registro órfão em `vulnerabilidades.txt`).
+   somem junto na próxima gravação (não sobra registro órfão no JSON).
 7. **Cadastro de vulnerabilidade a qualquer momento (10%)** — opção 5 do menu
    (`acoes_vulnerabilidade.cadastrar_vulnerabilidade`), com descrição, categoria, severidade
    (baixa/média/alta/crítica) e status (aberta/em tratamento/corrigida/aceita como risco), via
@@ -87,12 +85,12 @@ Baseado em `Avaliacao_Sprints_1_e_2_versao_2_0_2026_2` (Tabela 1).
 
 ## Decisões de design
 
-- **CSV com `;` como separador** em vez de um formato próprio: usa `csv.DictWriter`/`DictReader`
-  da biblioteca padrão, evita bugs de parsing manual e ainda é "arquivo de texto" como pede o
-  enunciado.
-- **Vulnerabilidade não tem id próprio**: ela só existe associada a um ativo (`ativo.vulnerabilidades`)
-  e é persistida via `ativo_id` em `vulnerabilidades.txt` — não há caso de uso que peça buscar uma
-  vulnerabilidade isoladamente.
+- **JSON com campo `tipo`** (Sprint 3) no lugar do CSV da Sprint 2: guarda objetos de subclasses
+  diferentes e aninha as vulnerabilidades no ativo, o que preserva o vínculo sem chave estrangeira.
+  A base CSV antiga é migrada na primeira execução.
+- **Vulnerabilidade tem id numerado pelo `Inventario`** (Sprint 3): a API REST precisa endereçar
+  uma vulnerabilidade isolada (`/ativos/{id}/vulnerabilidades/{id}`); ela continua existindo só
+  dentro de um ativo (composição).
 - **`por_nome` guarda o nome em minúsculo**: busca por hostname fica case-insensitive sem precisar
   normalizar em cada chamada.
 - **Erros de domínio (`ValueError`, `KeyError`) são capturados em `inventario.py`**, não dentro de
