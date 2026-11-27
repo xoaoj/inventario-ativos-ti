@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "Inventário de Ativos de TI — API REST",
+    "description": "Testes de integração da API (S3_18). Rode a API com `uvicorn api.app:app` e execute a coleção inteira pelo Collection Runner, na ordem. Usa o ativo id 101; exclua-o antes se já existir.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "idAtivo", "value": "101" },
+    { "key": "idVuln", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. POST /ativos — cria servidor (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{idAtivo}},\n  \"tipo\": \"SERVIDOR\",\n  \"nome\": \"srv-postman\",\n  \"responsavel\": \"Ana\",\n  \"setor\": \"Datacenter\",\n  \"endereco_ip\": \"10.0.0.50\"\n}"
+        },
+        "url": "{{baseUrl}}/ativos"
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 201 Created', () => pm.response.to.have.status(201));",
+          "pm.test('corpo é o ativo criado', () => {",
+          "  const ativo = pm.response.json();",
+          "  pm.expect(ativo.id).to.eql(Number(pm.collectionVariables.get('idAtivo')));",
+          "  pm.expect(ativo.tipo).to.eql('SERVIDOR');",
+          "  pm.expect(ativo.endereco_ip).to.eql('10.0.0.50');",
+          "  pm.expect(ativo).to.not.have.property('sistema_operacional');",
+          "  pm.expect(ativo.vulnerabilidades).to.be.an('array').that.is.empty;",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "2. POST /ativos — id repetido (409)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": {{idAtivo}},\n  \"tipo\": \"NOTEBOOK\",\n  \"nome\": \"outro\",\n  \"responsavel\": \"X\",\n  \"setor\": \"Y\"\n}"
+        },
+        "url": "{{baseUrl}}/ativos"
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 409 Conflict', () => pm.response.to.have.status(409));",
+          "pm.test('mensagem explica o conflito', () => pm.expect(pm.response.json().detail).to.include('Já existe'));"
+        ] }
+      }]
+    },
+    {
+      "name": "3. POST /ativos — tipo inválido (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": 999,\n  \"tipo\": \"IMPRESSORA\",\n  \"nome\": \"imp01\",\n  \"responsavel\": \"X\",\n  \"setor\": \"Y\"\n}"
+        },
+        "url": "{{baseUrl}}/ativos"
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 422 validação', () => pm.response.to.have.status(422));",
+          "pm.test('aponta o campo tipo', () => pm.expect(pm.response.json().detail[0].loc).to.include('tipo'));"
+        ] }
+      }]
+    },
+    {
+      "name": "4. POST /ativos/{id}/vulnerabilidades (201)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"descricao\": \"OpenSSL desatualizado\",\n  \"categoria\": \"software desatualizado\",\n  \"severidade\": \"critica\"\n}"
+        },
+        "url": "{{baseUrl}}/ativos/{{idAtivo}}/vulnerabilidades"
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 201 Created', () => pm.response.to.have.status(201));",
+          "pm.test('nasce aberta e com id', () => {",
+          "  const vuln = pm.response.json();",
+          "  pm.expect(vuln.status).to.eql('aberta');",
+          "  pm.expect(vuln.id).to.be.a('number');",
+          "  pm.collectionVariables.set('idVuln', vuln.id);",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "5. GET /ativos?tipo=SERVIDOR (200)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/ativos?tipo=SERVIDOR" },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('só servidores, incluindo o criado', () => {",
+          "  const ativos = pm.response.json();",
+          "  pm.expect(ativos.every(a => a.tipo === 'SERVIDOR')).to.be.true;",
+          "  pm.expect(ativos.map(a => a.nome)).to.include('srv-postman');",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "6. PUT /ativos/{id} — substitui dados (200)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo\": \"SERVIDOR\",\n  \"nome\": \"srv-postman\",\n  \"responsavel\": \"Beatriz\",\n  \"setor\": \"Datacenter\",\n  \"endereco_ip\": \"10.0.0.51\"\n}"
+        },
+        "url": "{{baseUrl}}/ativos/{{idAtivo}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('dados trocados, vulnerabilidade mantida', () => {",
+          "  const ativo = pm.response.json();",
+          "  pm.expect(ativo.responsavel).to.eql('Beatriz');",
+          "  pm.expect(ativo.endereco_ip).to.eql('10.0.0.51');",
+          "  pm.expect(ativo.vulnerabilidades).to.have.lengthOf(1);",
+          "});"
+        ] }
+      }]
+    },
+    {
+      "name": "7. PATCH /ativos/{id}/vulnerabilidades/{idVuln} — status (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"corrigida\"\n}" },
+        "url": "{{baseUrl}}/ativos/{{idAtivo}}/vulnerabilidades/{{idVuln}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 200 OK', () => pm.response.to.have.status(200));",
+          "pm.test('vulnerabilidade corrigida', () => pm.expect(pm.response.json().status).to.eql('corrigida'));"
+        ] }
+      }]
+    },
+    {
+      "name": "8. DELETE /ativos/{id} (204)",
+      "request": { "method": "DELETE", "url": "{{baseUrl}}/ativos/{{idAtivo}}" },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 204 No Content', () => pm.response.to.have.status(204));",
+          "pm.test('sem corpo', () => pm.expect(pm.response.text()).to.eql(''));"
+        ] }
+      }]
+    },
+    {
+      "name": "9. GET /ativos/{id} — já excluído (404)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/ativos/{{idAtivo}}" },
+      "event": [{
+        "listen": "test",
+        "script": { "exec": [
+          "pm.test('status 404 Not Found', () => pm.response.to.have.status(404));",
+          "pm.test('mensagem em JSON', () => pm.expect(pm.response.json().detail).to.include('não encontrado'));"
+        ] }
+      }]
+    }
+  ]
+}

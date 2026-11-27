@@ -1,0 +1,46 @@
+API rodando em http://127.0.0.1:56579
+
+> POST /ativos
+  {"tipo": "SERVIDOR", "id": 1, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
+< 201 Created
+  {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": []}
+
+> POST /ativos
+  {"tipo": "SERVIDOR", "id": 1, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
+< 409 Conflict
+  {"detail": "Já existe um ativo com ID 1."}
+
+> POST /ativos
+  {"tipo": "IMPRESSORA", "id": 2, "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
+< 422 Unprocessable Content
+  {"detail": [{"type": "value_error", "loc": ["body", "tipo"], "msg": "Value error, tipo deve ser um de NOTEBOOK, SERVIDOR, ROTEADOR, SOFTWARE_LICENCIADO, APLICACAO_WEB, BANCO_DE_DADOS", "input": "IMPRESSORA", "ctx": {"error": {}}}]}
+
+> POST /ativos/1/vulnerabilidades
+  {"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica"}
+< 201 Created
+  {"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "aberta", "id": 1}
+
+> GET /ativos
+< 200 OK
+  [{"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Ana", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": [{"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "aberta", "id": 1}]}]
+
+> PUT /ativos/1
+  {"tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Beatriz", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10"}
+< 200 OK
+  {"id": 1, "tipo": "SERVIDOR", "nome": "srv-web01", "responsavel": "Beatriz", "setor": "Datacenter", "descricao": "", "endereco_ip": "10.0.0.10", "vulnerabilidades": [{"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "aberta", "id": 1}]}
+
+> PATCH /ativos/1/vulnerabilidades/1
+  {"status": "corrigida"}
+< 200 OK
+  {"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "corrigida", "id": 1}
+
+> GET /ativos/1/vulnerabilidades
+< 200 OK
+  [{"descricao": "OpenSSL desatualizado", "categoria": "software", "severidade": "critica", "status": "corrigida", "id": 1}]
+
+> DELETE /ativos/1
+< 204 No Content
+
+> GET /ativos/1
+< 404 Not Found
+  {"detail": "Ativo 1 não encontrado."}
