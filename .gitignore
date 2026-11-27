@@ -6,6 +6,14 @@ __pycache__/
 .venv/
 venv/
 
+# Base de dados local criada ao rodar o programa
+dados/
+
+# Relatórios gerados pelos testes
+.coverage
+htmlcov/
+.pytest_cache/
+
 # Configuração de editor, específica da máquina
 .vscode/
 .idea/
@@ -13,9 +21,6 @@ venv/
 # Sistema operacional
 Thumbs.db
 desktop.ini
-etapa1.md
-.gitignore
-etapa2.md
-.gitignore
-etapa3.md
-etapa4.md
+
+# Anotações pessoais das etapas
+etapa*.md

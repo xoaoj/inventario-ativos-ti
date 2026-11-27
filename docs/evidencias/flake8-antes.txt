@@ -1,0 +1,9 @@
+acoes_ativo.py:1:101: E501 line too long (104 > 100 characters)
+acoes_ativo.py:39:101: E501 line too long (111 > 100 characters)
+acoes_ativo.py:102:92: W292 no newline at end of file
+acoes_vulnerabilidade.py:34:61: W292 no newline at end of file
+entrada.py:73:101: E501 line too long (106 > 100 characters)
+entrada.py:73:107: W292 no newline at end of file
+inventario.py:64:11: W292 no newline at end of file
+modelos.py:83:21: W292 no newline at end of file
+persistencia.py:88:22: W292 no newline at end of file
