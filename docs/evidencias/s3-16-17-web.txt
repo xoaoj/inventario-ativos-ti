@@ -1,0 +1,12 @@
+Servidor: http://127.0.0.1:56883
+GET / 307 -> /app/
+GET /app/ 200 text/html; charset=utf-8 3588 bytes
+GET /app/estilos.css 200 text/css; charset=utf-8 3838 bytes
+GET /app/app.js 200 text/javascript; charset=utf-8 9770 bytes
+POST /ativos (como o formulário envia) 201 {'id': 1, 'tipo': 'SERVIDOR', 'nome': 'srv-web01', 'responsavel': 'Ana', 'setor': 'Datacenter', 'descricao': '', 'endereco_ip': '10.0.0.10', 'vulnerabilidades': []}
+POST id=0 422 detail: ['id: Input should be greater than 0']
+GET /ativos (carregarAtivos) 200 1 ativo(s)
+DELETE /ativos/1 (botão Excluir) 204
+
+API pública (mesma lógica de consultarCve, via Node v24.7.0): 200
+CVE-2014-0160: The (1) TLS and (2) DTLS implementations in OpenSSL 1.0.1 before 1.0.1g do not properly handle Heartbeat Extension packets, which allows remote attackers to obt…

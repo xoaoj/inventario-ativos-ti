@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventário de Ativos de TI</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Inventário de Ativos de TI</h1>
+    <p id="resumo" class="resumo" aria-live="polite">Carregando…</p>
+  </header>
+
+  <main class="layout">
+    <section class="painel painel-cadastro" aria-labelledby="titulo-cadastro">
+      <h2 id="titulo-cadastro">Cadastrar ativo</h2>
+      <form id="form-ativo" novalidate>
+        <label>Id <input name="id" type="number" min="1" required></label>
+        <label>Tipo
+          <select name="tipo" required>
+            <option value="NOTEBOOK">Notebook</option>
+            <option value="SERVIDOR">Servidor</option>
+            <option value="ROTEADOR">Roteador</option>
+            <option value="SOFTWARE_LICENCIADO">Software licenciado</option>
+            <option value="APLICACAO_WEB">Aplicação web</option>
+            <option value="BANCO_DE_DADOS">Banco de dados</option>
+          </select>
+        </label>
+        <label>Nome/hostname <input name="nome" required maxlength="200"></label>
+        <label>Responsável <input name="responsavel" required maxlength="200"></label>
+        <label>Setor <input name="setor" required maxlength="200"></label>
+        <label id="rotulo-extra"><span id="texto-extra">Sistema operacional</span>
+          <input name="extra" maxlength="200">
+        </label>
+        <label>Descrição <input name="descricao" maxlength="200"></label>
+        <button type="submit">Cadastrar</button>
+      </form>
+    </section>
+
+    <section class="painel painel-filtros" aria-labelledby="titulo-filtros">
+      <h2 id="titulo-filtros">Filtrar</h2>
+      <label>Tipo
+        <select id="filtro-tipo">
+          <option value="">Todos</option>
+          <option value="NOTEBOOK">Notebook</option>
+          <option value="SERVIDOR">Servidor</option>
+          <option value="ROTEADOR">Roteador</option>
+          <option value="SOFTWARE_LICENCIADO">Software licenciado</option>
+          <option value="APLICACAO_WEB">Aplicação web</option>
+          <option value="BANCO_DE_DADOS">Banco de dados</option>
+        </select>
+      </label>
+      <label>Buscar por nome ou responsável <input id="filtro-texto" type="search"></label>
+      <button id="botao-recarregar" type="button">Recarregar da API</button>
+    </section>
+
+    <section class="painel painel-cve" aria-labelledby="titulo-cve">
+      <h2 id="titulo-cve">Consultar CVE (API pública)</h2>
+      <form id="form-cve">
+        <label>Identificador <input name="cve" value="CVE-2014-0160" pattern="CVE-\d{4}-\d{4,}" required></label>
+        <button type="submit">Consultar</button>
+      </form>
+      <p id="resultado-cve" class="resultado-cve" aria-live="polite"></p>
+    </section>
+
+    <section class="lista" aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista">Ativos</h2>
+      <p id="mensagem" class="mensagem" role="status" aria-live="polite" hidden></p>
+      <div id="grade-ativos" class="grade-ativos"></div>
+    </section>
+  </main>
+
+  <template id="modelo-cartao">
+    <article class="cartao">
+      <header class="cartao-topo">
+        <h3 class="cartao-nome"></h3>
+        <span class="etiqueta-tipo"></span>
+      </header>
+      <dl class="cartao-dados"></dl>
+      <ul class="vulnerabilidades"></ul>
+      <button type="button" class="botao-excluir">Excluir</button>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
