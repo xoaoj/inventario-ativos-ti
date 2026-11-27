@@ -1,0 +1,174 @@
+"""Rotas REST do inventário. Regras de negócio ficam em modelos.py; aqui só HTTP e persistência.
+
+Rodar: uvicorn api.app:app --reload   (documentação interativa em /docs)
+
+shortcut: cada requisição carrega e regrava o inventário inteiro (reaproveita as regras do
+Inventario); serve para um usuário e centenas de ativos. Se a base crescer ou houver acesso
+concorrente, trocar por consultas e atualizações por id no RepositorioSqlite.
+"""
+
+import os
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Response, status
+
+from api.esquemas import AtivoSaida, NovaVulnerabilidade, NovoAtivo, NovoStatus, DadosAtivo
+from api.esquemas import VulnerabilidadeSaida
+from modelos import Ativo, Inventario, TipoAtivo, Vulnerabilidade, classe_do_tipo, criar_ativo
+from persistencia import ativo_para_dict, vulnerabilidade_para_dict
+from repositorio import RepositorioInventario, RepositorioSqlite
+
+CAMINHO_BANCO_PADRAO = "dados/inventario.db"
+
+app = FastAPI(title="Inventário de Ativos de TI", version="3.0")
+
+
+def obter_repositorio() -> RepositorioInventario:
+    """Banco indicado pela variável INVENTARIO_DB (os testes trocam por um banco temporário)."""
+    return RepositorioSqlite(Path(os.environ.get("INVENTARIO_DB", CAMINHO_BANCO_PADRAO)))
+
+
+Repositorio = Annotated[RepositorioInventario, Depends(obter_repositorio)]
+
+
+def _ativo_ou_404(inventario: Inventario, id_ativo: int) -> Ativo:
+    ativo = inventario.buscar_por_id(id_ativo)
+    if ativo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Ativo {id_ativo} não encontrado.")
+    return ativo
+
+
+def _vulnerabilidade_ou_404(ativo: Ativo, id_vuln: int) -> Vulnerabilidade:
+    for vuln in ativo.vulnerabilidades:
+        if vuln.id == id_vuln:
+            return vuln
+    raise HTTPException(
+        status.HTTP_404_NOT_FOUND, f"Vulnerabilidade {id_vuln} não encontrada no ativo {ativo.id}."
+    )
+
+
+def _montar_ativo(id_ativo: int, dados: DadosAtivo, vulnerabilidades=None) -> Ativo:
+    tipo = TipoAtivo[dados.tipo]
+    extras = {campo: getattr(dados, campo) for campo in classe_do_tipo(tipo).CAMPOS_EXTRAS}
+    return criar_ativo(
+        tipo,
+        id=id_ativo,
+        nome=dados.nome,
+        responsavel=dados.responsavel,
+        setor=dados.setor,
+        descricao=dados.descricao,
+        vulnerabilidades=vulnerabilidades or [],
+        **extras,
+    )
+
+
+def _incluir_ou_409(inventario: Inventario, ativo: Ativo) -> None:
+    try:
+        inventario.adicionar(ativo)
+    except ValueError as erro:  # id ou nome repetido
+        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
+
+
+# ---------------------------------------------------------------- ativos
+
+
+@app.get("/ativos", response_model=list[AtivoSaida], response_model_exclude_none=True)
+def listar_ativos(repositorio: Repositorio, tipo: str | None = None) -> list[dict]:
+    """Lista os ativos; ?tipo=SERVIDOR filtra por tipo."""
+    ativos = repositorio.carregar().ativos.values()
+    if tipo:
+        ativos = [a for a in ativos if a.tipo.name == tipo.upper()]
+    return [ativo_para_dict(a) for a in ativos]
+
+
+@app.get("/ativos/{id_ativo}", response_model=AtivoSaida, response_model_exclude_none=True)
+def obter_ativo(id_ativo: int, repositorio: Repositorio) -> dict:
+    """Um ativo com suas vulnerabilidades."""
+    return ativo_para_dict(_ativo_ou_404(repositorio.carregar(), id_ativo))
+
+
+@app.post(
+    "/ativos",
+    status_code=status.HTTP_201_CREATED,
+    response_model=AtivoSaida,
+    response_model_exclude_none=True,
+)
+def criar(dados: NovoAtivo, repositorio: Repositorio) -> dict:
+    """Cadastra um ativo; 409 se o id ou o nome já existirem."""
+    inventario = repositorio.carregar()
+    ativo = _montar_ativo(dados.id, dados)
+    _incluir_ou_409(inventario, ativo)
+    repositorio.salvar(inventario)
+    return ativo_para_dict(ativo)
+
+
+@app.put("/ativos/{id_ativo}", response_model=AtivoSaida, response_model_exclude_none=True)
+def substituir(id_ativo: int, dados: DadosAtivo, repositorio: Repositorio) -> dict:
+    """Substitui os dados do ativo (pode mudar o tipo); as vulnerabilidades são mantidas."""
+    inventario = repositorio.carregar()
+    atual = _ativo_ou_404(inventario, id_ativo)
+    novo = _montar_ativo(id_ativo, dados, atual.vulnerabilidades)
+    inventario.remover(id_ativo)  # remover + adicionar atualiza os índices e revalida o nome
+    _incluir_ou_409(inventario, novo)
+    repositorio.salvar(inventario)
+    return ativo_para_dict(novo)
+
+
+@app.delete("/ativos/{id_ativo}", status_code=status.HTTP_204_NO_CONTENT)
+def excluir(id_ativo: int, repositorio: Repositorio) -> Response:
+    """Exclui o ativo e, junto, suas vulnerabilidades."""
+    inventario = repositorio.carregar()
+    _ativo_ou_404(inventario, id_ativo)
+    inventario.remover(id_ativo)
+    repositorio.salvar(inventario)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------------------------------------------------------------- vulnerabilidades
+
+
+@app.get("/ativos/{id_ativo}/vulnerabilidades", response_model=list[VulnerabilidadeSaida])
+def listar_vulnerabilidades(id_ativo: int, repositorio: Repositorio) -> list[dict]:
+    """Vulnerabilidades de um ativo."""
+    ativo = _ativo_ou_404(repositorio.carregar(), id_ativo)
+    return [vulnerabilidade_para_dict(v) for v in ativo.vulnerabilidades]
+
+
+@app.post(
+    "/ativos/{id_ativo}/vulnerabilidades",
+    status_code=status.HTTP_201_CREATED,
+    response_model=VulnerabilidadeSaida,
+)
+def registrar_vulnerabilidade(
+    id_ativo: int, dados: NovaVulnerabilidade, repositorio: Repositorio
+) -> dict:
+    """Registra uma vulnerabilidade; o id é numerado pelo inventário."""
+    inventario = repositorio.carregar()
+    ativo = _ativo_ou_404(inventario, id_ativo)
+    vuln = Vulnerabilidade(dados.descricao, dados.categoria, dados.severidade, dados.status)
+    inventario.registrar_vulnerabilidade(ativo, vuln)
+    repositorio.salvar(inventario)
+    return vulnerabilidade_para_dict(vuln)
+
+
+@app.patch("/ativos/{id_ativo}/vulnerabilidades/{id_vuln}", response_model=VulnerabilidadeSaida)
+def atualizar_status(
+    id_ativo: int, id_vuln: int, dados: NovoStatus, repositorio: Repositorio
+) -> dict:
+    """Muda só o status de tratamento da vulnerabilidade."""
+    inventario = repositorio.carregar()
+    vuln = _vulnerabilidade_ou_404(_ativo_ou_404(inventario, id_ativo), id_vuln)
+    vuln.status = dados.status
+    repositorio.salvar(inventario)
+    return vulnerabilidade_para_dict(vuln)
+
+
+@app.delete("/ativos/{id_ativo}/vulnerabilidades/{id_vuln}", status_code=status.HTTP_204_NO_CONTENT)
+def excluir_vulnerabilidade(id_ativo: int, id_vuln: int, repositorio: Repositorio) -> Response:
+    """Remove a vulnerabilidade do ativo."""
+    inventario = repositorio.carregar()
+    ativo = _ativo_ou_404(inventario, id_ativo)
+    ativo.vulnerabilidades.remove(_vulnerabilidade_ou_404(ativo, id_vuln))
+    repositorio.salvar(inventario)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

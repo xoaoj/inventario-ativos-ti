@@ -1,0 +1,33 @@
+
+sql> SELECT a.nome, a.tipo, v.descricao, v.severidade FROM vulnerabilidade v JOIN ativo a ON a.id = v.ativo_id WHERE v.status = 'aberta' ORDER BY CASE v.severidade WHEN 'critica' THEN 1 WHEN 'alta' THEN 2 WHEN 'media' THEN 3 ELSE 4 END, a.nome
+     nome | tipo | descricao | severidade
+     srv-web01 | SERVIDOR | OpenSSL desatualizado | critica
+     rt-borda | ROTEADOR | Senha padrão de fábrica | alta
+     rt-borda | ROTEADOR | SSH com login de root | alta
+     srv-web01 | SERVIDOR | SSH com login de root | alta
+     nb-financeiro | NOTEBOOK | Disco sem criptografia | media
+
+sql> SELECT a.nome, COUNT(v.id) AS total FROM ativo a LEFT JOIN vulnerabilidade v ON v.ativo_id = a.id GROUP BY a.id ORDER BY total DESC, a.nome
+     nome | total
+     rt-borda | 2
+     srv-web01 | 2
+     nb-financeiro | 1
+     db-clientes | 0
+
+sql> INSERT INTO ativo (id, tipo, nome, responsavel, setor, descricao) VALUES (5, 'APLICACAO_WEB', 'portal-rh', 'Diego', 'RH', 'Portal interno')
+     1 linha(s) afetada(s)
+
+sql> UPDATE vulnerabilidade SET status = 'em tratamento' WHERE descricao = 'Senha padrão de fábrica'
+     1 linha(s) afetada(s)
+
+sql> DELETE FROM ativo WHERE nome = 'nb-financeiro'
+     1 linha(s) afetada(s)
+
+sql> SELECT a.nome, v.descricao, v.status FROM ativo a LEFT JOIN vulnerabilidade v ON v.ativo_id = a.id ORDER BY a.id, v.id
+     nome | descricao | status
+     srv-web01 | OpenSSL desatualizado | aberta
+     srv-web01 | SSH com login de root | aberta
+     rt-borda | Senha padrão de fábrica | em tratamento
+     rt-borda | SSH com login de root | aberta
+     db-clientes | None | None
+     portal-rh | None | None
