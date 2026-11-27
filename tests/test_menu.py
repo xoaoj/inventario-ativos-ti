@@ -9,7 +9,7 @@ from modelos import Inventario
 
 def test_menu_salva_apos_acao_e_trata_erro_sem_encerrar(monkeypatch, capsys):
     salvamentos = []
-    respostas = iter(["9", "4", "5", "0"])  # fora do intervalo, excluir id 5 (inexistente), sair
+    respostas = iter(["10", "4", "5", "0"])  # fora do intervalo, excluir id 5 (inexistente), sair
     monkeypatch.setattr("builtins.input", lambda _mensagem="": next(respostas))
     monkeypatch.setattr(menu, "carregar", Inventario)
     monkeypatch.setattr(menu, "salvar", salvamentos.append)
@@ -17,7 +17,7 @@ def test_menu_salva_apos_acao_e_trata_erro_sem_encerrar(monkeypatch, capsys):
     menu.main()
 
     saida = capsys.readouterr().out
-    assert "entre 0 e 7" in saida
+    assert "entre 0 e 9" in saida
     assert "não encontrado" in saida
     assert "Até logo" in saida
     assert len(salvamentos) == 1

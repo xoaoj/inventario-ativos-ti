@@ -1,0 +1,30 @@
+== Fatorial: iterativo × recursivo (ms por chamada) ==
+     n    iterativo    recursivo
+    10       0.0011       0.0018
+   100       0.0084       0.0195
+   500       0.0844       0.2124
+
+== Fibonacci: sem × com memoização (ms por chamada) ==
+     n     sem memo     com memo
+    10       0.0267       0.0054
+    20       6.7291       0.0165
+    25      74.6096       0.0142
+
+== Ordenação de ativos por nome: comparações (tempo em ms) ==
+     n                 bubble              selection              insertion
+    10          45 (     0.0)          45 (     0.0)          26 (     0.0)
+   100        4845 (     1.4)        4950 (     1.1)        2606 (     0.7)
+  1000      499035 (   290.7)      499500 (   234.7)      241511 (   147.3)
+  2000     1998439 (  1278.7)     1999000 (   881.1)      981809 (   603.7)
+Insertion sort com 1000 ativos já ordenados: 999 comparações (O(n)).
+
+== Busca por id: passos (pior caso) ==
+     n  linear (último)  binária (último)  binária (ausente)
+    10               10                 4                  4
+   100              100                 7                  7
+  1000             1000                10                 10
+  2000             2000                11                 11
+
+== Fila com 20000 itens: tempo para enfileirar e esvaziar (ms) ==
+ FilaLista: 70.7
+ FilaDeque: 14.8
