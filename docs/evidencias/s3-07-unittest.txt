@@ -1,0 +1,15 @@
+test_ativo_e_abstrato (tests.test_modelos_unittest.TestHierarquia.test_ativo_e_abstrato) ... ok
+test_converter_tipo_mantem_id_e_vulnerabilidades (tests.test_modelos_unittest.TestHierarquia.test_converter_tipo_mantem_id_e_vulnerabilidades) ... ok
+test_fabrica_escolhe_a_subclasse_pelo_tipo (tests.test_modelos_unittest.TestHierarquia.test_fabrica_escolhe_a_subclasse_pelo_tipo) ... ok
+test_subclasse_sobrescreve_exibir_detalhes_reaproveitando_a_base (tests.test_modelos_unittest.TestHierarquia.test_subclasse_sobrescreve_exibir_detalhes_reaproveitando_a_base) ... ok
+test_busca_por_nome_ignora_maiusculas (tests.test_modelos_unittest.TestInventario.test_busca_por_nome_ignora_maiusculas) ... ok
+test_id_duplicado_e_rejeitado (tests.test_modelos_unittest.TestInventario.test_id_duplicado_e_rejeitado) ... ok
+test_nome_duplicado_e_rejeitado (tests.test_modelos_unittest.TestInventario.test_nome_duplicado_e_rejeitado) ... ok
+test_remover_inexistente_devolve_none (tests.test_modelos_unittest.TestInventario.test_remover_inexistente_devolve_none) ... ok
+test_remover_limpa_os_dois_indices (tests.test_modelos_unittest.TestInventario.test_remover_limpa_os_dois_indices) ... ok
+test_vulnerabilidades_recebem_ids_sequenciais_entre_ativos (tests.test_modelos_unittest.TestInventario.test_vulnerabilidades_recebem_ids_sequenciais_entre_ativos) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
