@@ -1,0 +1,29 @@
+== Vulnerabilidades por ativo ==
+  srv-web01        2
+  rt-borda         2
+  nb-financeiro    1
+  db-clientes      0
+  media            1.250
+  mediana          1.500
+  moda             2.000
+  desvio_padrao    0.829
+  amplitude        2.000
+
+== Vulnerabilidades por severidade ==
+  Alta               3   60.0%
+  Critica            1   20.0%
+  Media              1   20.0%
+
+== Vulnerabilidades por status ==
+  Aberta             5  100.0%
+
+== Ativos por setor ==
+  Datacenter         2   50.0%
+  Rede               1   25.0%
+  Financeiro         1   25.0%
+
+== Ativos por tipo ==
+  Servidor           1   25.0%
+  Roteador           1   25.0%
+  Notebook           1   25.0%
+  Banco de dados     1   25.0%

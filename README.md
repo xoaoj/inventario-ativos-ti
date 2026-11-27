@@ -34,6 +34,8 @@ automaticamente na primeira execução.
 5 - cadastrar vulnerabilidade   adiciona vulnerabilidade a um ativo já existente
 6 - ver vulnerabilidades   lista as vulnerabilidades de um ativo
 7 - listar todos           exibe todos os ativos (polimorfismo) e o total por classe
+8 - relatórios             filtra por tipo, ordena (algoritmos próprios) e busca binária por id
+9 - fila de tratamento     atende as vulnerabilidades abertas em ordem FIFO
 0 - sair
 ```
 
@@ -47,6 +49,33 @@ automaticamente na primeira execução.
 | `acoes_vulnerabilidade.py` | Casos de uso de vulnerabilidade: cadastrar avulsa, listar. |
 | `persistencia.py` | Leitura/escrita de `dados/inventario.json` (migra a base CSV antiga automaticamente). |
 | `inventario.py` | Ponto de entrada: monta o menu, despacha para as ações e trata erros de domínio (`ValueError`, `KeyError`) sem derrubar o programa. |
+
+## Sprint 3
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest --cov=.            # testes + cobertura
+uvicorn api.app:app --reload        # API REST em /docs e interface web em /app
+```
+
+| Card | Onde | Documentação |
+|---|---|---|
+| S3_01 Orientação a objetos | `modelos.py`, `persistencia.py`, `exemplos/demo_poo.py` | `docs/orientacao-objetos.md` |
+| S3_02 Recursão e funções de alta ordem | `algoritmos/recursao.py`, `relatorios.py` | `docs/complexidade.md` |
+| S3_03 Filas e listas encadeadas | `estruturas/` | `docs/complexidade.md` |
+| S3_04 Complexidade | `exemplos/benchmark.py` | `docs/complexidade.md` |
+| S3_05 Busca e ordenação | `algoritmos/ordenacao.py`, `algoritmos/busca.py` | `docs/complexidade.md` |
+| S3_06 Qualidade | `pyproject.toml`, `.flake8` | `docs/qualidade.md` |
+| S3_07 Testes | `tests/` | `docs/testes.md` |
+| S3_08 CI | `.github/workflows/ci.yml` | `docs/fluxo-git.md` |
+| S3_09–S3_12 Modelo de risco (NumPy) | `risco/`, `exemplos/demo_risco.py` | `docs/modelo-risco.md` |
+| S3_13/S3_14 Lógica (conferência) | `logica/` | `docs/logica.md` |
+| S3_16/S3_17 Interface web | `web/` | `docs/web.md` |
+| S3_18 API REST e Postman | `api/`, `docs/postman/` | `docs/api.md` |
+| S3_19 Banco SQLite | `banco/schema.sql`, `repositorio.py` | `docs/banco.md` |
+| S3_20 Estatísticas, segurança e LGPD | `estatisticas.py` | `docs/seguranca-lgpd.md` |
+
+Evidências de execução de cada card ficam em `docs/evidencias/`.
 
 ## Requisitos da avaliação e onde cada um foi atendido
 
