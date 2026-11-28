@@ -57,6 +57,9 @@ def ativo_para_dict(ativo: Ativo) -> dict:
         "descricao": ativo.descricao,
         **ativo.extras(),
         "vulnerabilidades": [vulnerabilidade_para_dict(v) for v in ativo.vulnerabilidades],
+        "dependencias": [
+            {"ativo_id": origem, "fracao": fracao} for origem, fracao in ativo.dependencias.items()
+        ],
     }
 
 
@@ -72,6 +75,9 @@ def ativo_de_dict(dados: dict) -> Ativo:
         setor=dados["setor"],
         descricao=dados.get("descricao", ""),
         vulnerabilidades=[vulnerabilidade_de_dict(v) for v in dados.get("vulnerabilidades", [])],
+        dependencias={
+            int(d["ativo_id"]): float(d["fracao"]) for d in dados.get("dependencias", [])
+        },
         **extras,
     )
 
@@ -89,6 +95,18 @@ def _carregar_json(caminho: Path, inventario: Inventario) -> None:
             inventario.adicionar(ativo_de_dict(dados))
         except (ValueError, KeyError, TypeError) as erro:
             print(f"  ✗ Ativo ignorado em {caminho.name}: {dados.get('id')} ({erro})")
+    _validar_dependencias(inventario, caminho)
+
+
+def _validar_dependencias(inventario: Inventario, caminho: Path) -> None:
+    # as dependências só podem ser conferidas depois que todos os ativos foram carregados
+    for ativo in inventario.ativos.values():
+        lidas, ativo.dependencias = ativo.dependencias, {}
+        for origem, fracao in lidas.items():
+            try:
+                inventario.definir_dependencia(ativo.id, origem, fracao)
+            except ValueError as erro:
+                print(f"  ✗ Dependência {ativo.id}←{origem} ignorada em {caminho.name} ({erro})")
 
 
 def _ler_csv(caminho: Path) -> list[dict]:

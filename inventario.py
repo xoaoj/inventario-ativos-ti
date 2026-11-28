@@ -10,6 +10,7 @@ from acoes_ativo import (
     listar_ativos,
 )
 from acoes_relatorios import fila_de_tratamento, relatorios
+from acoes_risco import cadastrar_dependencia, consultar_riscos
 from acoes_vulnerabilidade import cadastrar_vulnerabilidade, ver_vulnerabilidades
 from entrada import ler_int
 from persistencia import carregar, salvar
@@ -26,6 +27,8 @@ OPCOES = {
     7: "Listar todos os ativos",
     8: "Relatórios",
     9: "Fila de tratamento",
+    10: "Riscos próprio e efetivo",
+    11: "Dependência entre equipamentos",
     0: "Sair",
 }
 
@@ -50,6 +53,8 @@ ACOES = {
     7: listar_ativos,
     8: relatorios,
     9: fila_de_tratamento,
+    10: consultar_riscos,
+    11: cadastrar_dependencia,
 }
 
 
