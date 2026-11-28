@@ -1,0 +1,13 @@
+services:
+  inventario:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # o JSON do inventário fica fora do container e sobrevive a down/up e a rebuilds
+      - dados:/app/dados
+    # volta sozinho se o processo cair ou o servidor reiniciar; só para com "docker compose stop"
+    restart: unless-stopped
+
+volumes:
+  dados:

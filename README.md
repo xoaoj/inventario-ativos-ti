@@ -1,22 +1,63 @@
 # Inventário de Ativos de TI e Vulnerabilidades
 
-Sistema em Python, via terminal, para cadastrar, consultar, atualizar e excluir ativos de TI
-e suas vulnerabilidades, com persistência em JSON. Trabalho individual da disciplina de
-Cibersegurança (UFU, 2026/2 — Sprints 1 a 3).
+Sistema em Python para cadastrar equipamentos de TI e suas vulnerabilidades e estimar o risco de
+cada equipamento, com persistência em JSON, menu de terminal e API REST em container Docker.
+Trabalho individual da disciplina de Cibersegurança (UFU, 2026/2 — Trabalho 02, Sprints 3 a 5).
 
-## Como clonar e rodar
+## Trabalho 02 — requisitos e onde estão
 
-Pré-requisito: Python 3.10+ (usa `list[Vulnerabilidade]`, `int | None` e `match` de enums da
-biblioteca padrão — sem dependências externas).
+| Nº | Requisito (peso) | Onde |
+|---|---|---|
+| 1 | Cada equipamento é um objeto de uma classe (20%) | `modelos.py`: classe abstrata `Ativo` e as subclasses `Notebook`, `Servidor`, `Roteador`, `AtivoGenerico` |
+| 2 | Persistência em JSON, um array de objetos (20%) | `persistencia.py` → `dados/inventario.json`; vulnerabilidades e dependências aninhadas em cada equipamento |
+| 3 | Execução em container, 24 h num servidor (45%) | `Dockerfile`, `compose.yaml` (volume, reinício automático, healthcheck em `/saude`) |
+| 4 | Risco próprio e efetivo pelo modelo linear, verificando a invertibilidade (15%) | `risco/analise.py`; menu 10 e 11; `GET /riscos` e `PUT /ativos/{id}/dependencias/{origem}` |
+
+**Modelo de risco.** M (incidência equipamento × vulnerabilidade), v (nota CVSS pela severidade),
+b = Mv (risco próprio), A (dependências, A_ij = fração do risco de j transmitida a i, A_ii = 0) e
+x = b + Ax ⇔ (I − A)x = b (risco efetivo). Antes de resolver, a aplicação calcula det(I − A),
+compara com zero usando tolerância e confere o número de condição; se I − A não for invertível,
+avisa o usuário e não mostra o risco efetivo. O cadastro só aceita frações em [0, 1) com soma
+por linha menor que 1, o que torna I − A estritamente diagonal dominante. Validação à mão do
+cenário de 3 equipamentos: `docs/modelo-risco.md`; teste automático:
+`tests/test_risco_integrado.py`.
+
+## Executar em container (requisito 3)
 
 ```bash
 git clone https://github.com/xoaoj/inventario-ativos-ti.git
 cd inventario-ativos-ti
-python inventario.py
+docker compose up -d --build      # API em http://<servidor>:8000 (docs em /docs)
+docker compose ps                 # deve mostrar "(healthy)"
+docker compose logs -f            # acompanhar o funcionamento
+docker compose exec inventario python inventario.py   # menu, sobre o mesmo JSON
 ```
 
-O programa de terminal usa só a biblioteca padrão. As ferramentas de desenvolvimento (testes e
-linters) estão em `requirements-dev.txt`.
+O menu interativo termina sem um terminal ligado, então o processo contínuo do container é a API
+(`uvicorn`, escutando em `0.0.0.0:8000`), que usa o mesmo domínio e o mesmo JSON do menu. O
+volume `dados` mantém o JSON entre `down`/`up` e rebuilds; `restart: unless-stopped` religa o
+container se o processo cair ou o servidor reiniciar. Evidência: `docs/evidencias/t2-docker.txt`.
+
+**No servidor da disciplina** (`10.0.99.150`, acesso pela rede da UFU):
+
+```bash
+ssh <matricula>@10.0.99.150
+git clone https://github.com/xoaoj/inventario-ativos-ti.git && cd inventario-ativos-ti
+docker compose up -d --build
+docker compose ps && curl http://127.0.0.1:8000/saude
+```
+
+## Executar sem container
+
+Pré-requisito: Python 3.10+.
+
+```bash
+pip install -r requirements.txt          # numpy (modelo de risco), fastapi, uvicorn
+python inventario.py                     # menu
+uvicorn api.app:app --reload             # API
+```
+
+As ferramentas de desenvolvimento (testes e linters) estão em `requirements-dev.txt`.
 
 Ao rodar, o programa cria a pasta `dados/` (ignorada pelo git) com `dados/inventario.json`: uma
 lista de ativos, cada um com o campo `tipo` (qual classe recriar) e suas vulnerabilidades
@@ -36,6 +77,8 @@ automaticamente na primeira execução.
 7 - listar todos           exibe todos os ativos (polimorfismo) e o total por classe
 8 - relatórios             filtra por tipo, ordena (algoritmos próprios) e busca binária por id
 9 - fila de tratamento     atende as vulnerabilidades abertas em ordem FIFO
+10 - riscos                risco próprio e efetivo de cada equipamento (verifica invertibilidade)
+11 - dependência           quanto do risco de um equipamento passa para outro (em %)
 0 - sair
 ```
 
@@ -48,6 +91,8 @@ automaticamente na primeira execução.
 | `acoes_ativo.py` | Casos de uso de ativo: cadastrar, consultar, atualizar, excluir, e a busca interativa reutilizada pelos outros módulos. |
 | `acoes_vulnerabilidade.py` | Casos de uso de vulnerabilidade: cadastrar avulsa, listar. |
 | `persistencia.py` | Leitura/escrita de `dados/inventario.json` (migra a base CSV antiga automaticamente). |
+| `risco/analise.py`, `acoes_risco.py` | Requisito 4: monta M, v e A dos dados salvos, verifica I − A e calcula o risco próprio e o efetivo (menu 10 e 11). |
+| `api/` | API REST (FastAPI) sobre o mesmo domínio e o mesmo JSON; é o processo que roda no container. |
 | `inventario.py` | Ponto de entrada: monta o menu, despacha para as ações e trata erros de domínio (`ValueError`, `KeyError`) sem derrubar o programa. |
 
 ## Sprint 3
@@ -77,7 +122,7 @@ uvicorn api.app:app --reload        # API REST em /docs e interface web em /app
 
 Evidências de execução de cada card ficam em `docs/evidencias/`.
 
-## Requisitos da avaliação e onde cada um foi atendido
+## Requisitos do Trabalho 01 (continuam valendo)
 
 Baseado em `Avaliacao_Sprints_1_e_2_versao_2_0_2026_2` (Tabela 1).
 
