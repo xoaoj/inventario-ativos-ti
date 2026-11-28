@@ -1,0 +1,21 @@
+# Evidência — requisito 3 (container) e 4 (risco), 2026-11-27 21:14
+
+$ docker compose ps
+[compose] 1 services:
+  projeto-inventario-1 (projeto-inventario) Up 19 seconds (healthy) [8000, 8000]
+
+$ curl http://127.0.0.1:8000/saude
+{"status":"ok"}
+
+
+$ curl http://127.0.0.1:8000/riscos   (após docker compose down + up: dados preservados no volume)
+{"invertivel":true,"determinante":1.0,"condicao":1.6403882032022075,"aviso":"","equipamentos":[{"id":1,"nome":"srv-web01","proprio":9.5,"efetivo":13.5},{"id":2,"nome":"rt-borda","proprio":8.0,"efetivo":8.0}]}
+
+
+$ printf "10\n0\n" | docker compose exec -T inventario python inventario.py
+▸ Riscos dos equipamentos
+  det(I − A) = 1.0000   cond(I − A) = 1.64
+      Id  Equipamento            Próprio   Efetivo
+       1  srv-web01                 9.50     13.50
+       2  rt-borda                  8.00      8.00
+
