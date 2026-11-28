@@ -92,7 +92,8 @@ automaticamente na primeira execução.
 | `acoes_vulnerabilidade.py` | Casos de uso de vulnerabilidade: cadastrar avulsa, listar. |
 | `persistencia.py` | Leitura/escrita de `dados/inventario.json` (migra a base CSV antiga automaticamente). |
 | `risco/analise.py`, `acoes_risco.py` | Requisito 4: monta M, v e A dos dados salvos, verifica I − A e calcula o risco próprio e o efetivo (menu 10 e 11). |
-| `api/` | API REST (FastAPI) sobre o mesmo domínio e o mesmo JSON; é o processo que roda no container. |
+| `api/` | API REST (FastAPI) sobre o mesmo domínio e o mesmo JSON; é o processo que roda no container. `api/registro.py` (S4_18) registra cada requisição com status e tempo em `docker compose logs`. |
+| `risco/grafo.py` | S4_10: as dependências viram um grafo; DFS acha dependência circular (mostrada no menu 10 e em `/riscos`) e BFS lista quem herda o risco de um equipamento (menu 11 e `GET /ativos/{id}/afetados`). |
 | `inventario.py` | Ponto de entrada: monta o menu, despacha para as ações e trata erros de domínio (`ValueError`, `KeyError`) sem derrubar o programa. |
 
 ## Sprint 3

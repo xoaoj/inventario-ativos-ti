@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 import acoes_risco
 import persistencia
 from api.app import app, obter_repositorio
-from exemplos.dados_exemplo import inventario_exemplo
 from repositorio import RepositorioJson
 from risco.analise import analisar
 
@@ -18,13 +17,9 @@ SRV, RT, NB, DB = 1, 2, 3, 4  # ids do inventário de exemplo
 
 
 @pytest.fixture(name="inventario")
-def fixture_inventario():
-    """Cenário resolvido à mão em docs/modelo-risco.md: servidor herda 50% do roteador e o
-    notebook herda 30% do servidor."""
-    inventario = inventario_exemplo()
-    inventario.definir_dependencia(SRV, RT, 0.5)
-    inventario.definir_dependencia(NB, SRV, 0.3)
-    return inventario
+def fixture_inventario(inventario_com_dependencias):
+    """Cenário resolvido à mão (fixture compartilhada em tests/conftest.py)."""
+    return inventario_com_dependencias
 
 
 def riscos(analise):

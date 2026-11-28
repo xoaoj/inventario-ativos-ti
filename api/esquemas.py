@@ -103,4 +103,14 @@ class AnaliseRiscoSaida(BaseModel):
     determinante: float
     condicao: float
     aviso: str
+    ciclo: list[int] = Field(
+        description="Ciclo de dependências achado pela DFS; vazio se não houver"
+    )
     equipamentos: list[RiscoEquipamentoSaida]
+
+
+class AfetadosSaida(BaseModel):
+    """Resultado de GET /ativos/{id}/afetados (BFS no grafo de dependências)."""
+
+    origem: int
+    afetados: list[int] = Field(description="Quem herda o risco da origem, em ordem de distância")

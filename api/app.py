@@ -17,12 +17,13 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.esquemas import AtivoSaida, NovaVulnerabilidade, NovoAtivo, NovoStatus, DadosAtivo
-from api.esquemas import AnaliseRiscoSaida, NovaDependencia, VulnerabilidadeSaida
+from api.esquemas import AfetadosSaida, AnaliseRiscoSaida, NovaDependencia, VulnerabilidadeSaida
 from api.registro import configurar_logs, log, registrar_requisicoes
 from modelos import Ativo, Inventario, TipoAtivo, Vulnerabilidade, classe_do_tipo, criar_ativo
 from persistencia import ARQ_JSON, ativo_para_dict, vulnerabilidade_para_dict
 from repositorio import RepositorioInventario, RepositorioJson, RepositorioSqlite
 from risco.analise import analisar
+from risco.grafo import afetados_por
 
 PASTA_WEB = Path(__file__).parent.parent / "web"
 
@@ -85,6 +86,14 @@ def definir_dependencia(
         "Dependência definida: %d recebe %.2f do risco de %d", id_ativo, dados.fracao, id_origem
     )
     return ativo_para_dict(inventario.buscar_por_id(id_ativo))
+
+
+@app.get("/ativos/{id_ativo}/afetados", response_model=AfetadosSaida)
+def listar_afetados(id_ativo: int, repositorio: Repositorio) -> dict:
+    """Quem herda, direta ou indiretamente, o risco deste equipamento (BFS)."""
+    inventario = repositorio.carregar()
+    _ativo_ou_404(inventario, id_ativo)
+    return {"origem": id_ativo, "afetados": afetados_por(inventario, id_ativo)}
 
 
 def _ativo_ou_404(inventario: Inventario, id_ativo: int) -> Ativo:
