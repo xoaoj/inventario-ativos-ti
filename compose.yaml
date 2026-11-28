@@ -8,6 +8,14 @@ services:
       - dados:/app/dados
     # volta sozinho se o processo cair ou o servidor reiniciar; só para com "docker compose stop"
     restart: unless-stopped
+    environment:
+      LOG_LEVEL: INFO
+    # o healthcheck gera uma linha de log a cada 30 s; a rotação impede que encham o disco em dias
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   dados:

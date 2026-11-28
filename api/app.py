@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.esquemas import AtivoSaida, NovaVulnerabilidade, NovoAtivo, NovoStatus, DadosAtivo
 from api.esquemas import AnaliseRiscoSaida, NovaDependencia, VulnerabilidadeSaida
+from api.registro import configurar_logs, log, registrar_requisicoes
 from modelos import Ativo, Inventario, TipoAtivo, Vulnerabilidade, classe_do_tipo, criar_ativo
 from persistencia import ARQ_JSON, ativo_para_dict, vulnerabilidade_para_dict
 from repositorio import RepositorioInventario, RepositorioJson, RepositorioSqlite
@@ -25,7 +26,9 @@ from risco.analise import analisar
 
 PASTA_WEB = Path(__file__).parent.parent / "web"
 
+configurar_logs()
 app = FastAPI(title="Inventário de Ativos de TI", version="3.0")
+registrar_requisicoes(app)
 # a interface web é servida pela mesma origem da API, então o navegador não precisa de CORS
 app.mount("/app", StaticFiles(directory=PASTA_WEB, html=True), name="web")
 
@@ -59,7 +62,10 @@ def saude() -> dict:
 @app.get("/riscos", response_model=AnaliseRiscoSaida)
 def consultar_riscos(repositorio: Repositorio) -> dict:
     """Risco próprio e efetivo de cada equipamento; avisa quando I − A não é invertível."""
-    return asdict(analisar(repositorio.carregar()))
+    analise = analisar(repositorio.carregar())
+    if analise.aviso:
+        log.warning("Análise de risco: %s", analise.aviso)
+    return asdict(analise)
 
 
 @app.put("/ativos/{id_ativo}/dependencias/{id_origem}", response_model=AtivoSaida)
@@ -75,6 +81,9 @@ def definir_dependencia(
     except ValueError as erro:  # depender de si mesmo ou soma da linha >= 1
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(erro)) from erro
     repositorio.salvar(inventario)
+    log.info(
+        "Dependência definida: %d recebe %.2f do risco de %d", id_ativo, dados.fracao, id_origem
+    )
     return ativo_para_dict(inventario.buscar_por_id(id_ativo))
 
 
