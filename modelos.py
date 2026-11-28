@@ -76,6 +76,8 @@ class Ativo(ABC):
     setor: str
     descricao: str = ""
     vulnerabilidades: list[Vulnerabilidade] = field(default_factory=list)
+    # id do equipamento do qual este depende -> fração do risco dele transmitida a este (A_ij)
+    dependencias: dict[int, float] = field(default_factory=dict)
 
     @property
     @abstractmethod
@@ -159,6 +161,9 @@ class AtivoGenerico(Ativo):
         return self.categoria
 
 
+# cada fração de dependência e a soma de cada linha de A precisam ficar abaixo deste valor
+FRACAO_LIMITE = 1.0
+
 CLASSES_POR_TIPO: dict[TipoAtivo, type[Ativo]] = {
     TipoAtivo.NOTEBOOK: Notebook,
     TipoAtivo.SERVIDOR: Servidor,
@@ -189,6 +194,7 @@ def converter_tipo(ativo: Ativo, novo_tipo: TipoAtivo, **extras) -> Ativo:
         setor=ativo.setor,
         descricao=ativo.descricao,
         vulnerabilidades=ativo.vulnerabilidades,
+        dependencias=ativo.dependencias,
         **extras,
     )
 
@@ -233,11 +239,41 @@ class Inventario:
         return self.ativos.get(id_) if id_ is not None else None
 
     def remover(self, id_: int) -> Ativo | None:
-        """Remove e devolve o ativo (com suas vulnerabilidades), ou None se não existir."""
+        """Remove e devolve o ativo (com suas vulnerabilidades), ou None se não existir.
+
+        As dependências de outros equipamentos para ele também são apagadas.
+        """
         ativo = self.ativos.pop(id_, None)
         if ativo:
             self.por_nome.pop(ativo.nome.lower(), None)
+            for outro in self.ativos.values():
+                outro.dependencias.pop(id_, None)
         return ativo
+
+    def definir_dependencia(self, id_dependente: int, id_origem: int, fracao: float) -> None:
+        """A[dependente][origem] = fração; 0 remove a dependência.
+
+        Lança ValueError se algum id não existir, se o equipamento depender de si mesmo, se a
+        fração sair de [0, 1) ou se a soma da linha chegar a 1 (I − A deixaria de ser
+        estritamente diagonal dominante e poderia não ser invertível).
+        """
+        dependente = self.buscar_por_id(id_dependente)
+        if dependente is None or self.buscar_por_id(id_origem) is None:
+            raise ValueError("Os dois equipamentos precisam estar cadastrados.")
+        if id_dependente == id_origem:
+            raise ValueError("Um equipamento não pode depender de si mesmo (A_ii = 0).")
+        if not 0 <= fracao < FRACAO_LIMITE:
+            raise ValueError("A fração da dependência deve estar no intervalo [0, 1).")
+        outras = sum(f for origem, f in dependente.dependencias.items() if origem != id_origem)
+        if outras + fracao >= FRACAO_LIMITE:
+            raise ValueError(
+                f"A soma das dependências de '{dependente.nome}' ficaria {outras + fracao:.2f}; "
+                "ela precisa ser menor que 1."
+            )
+        if fracao == 0:
+            dependente.dependencias.pop(id_origem, None)
+        else:
+            dependente.dependencias[id_origem] = fracao
 
     def _numerar(self, vuln: Vulnerabilidade) -> None:
         if vuln.id == 0:

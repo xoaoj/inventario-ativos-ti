@@ -72,3 +72,35 @@ class AtivoSaida(BaseModel):
     endereco_ip: str | None = None
     versao_firmware: str | None = None
     vulnerabilidades: list[VulnerabilidadeSaida]
+    dependencias: list["DependenciaSaida"] = []
+
+
+class NovaDependencia(BaseModel):
+    """Fração do risco do equipamento de origem transmitida a este; 0 remove a dependência."""
+
+    fracao: float = Field(ge=0, lt=1)
+
+
+class DependenciaSaida(NovaDependencia):
+    """Dependência como devolvida pela API."""
+
+    ativo_id: int
+
+
+class RiscoEquipamentoSaida(BaseModel):
+    """Risco próprio (b = Mv) e efetivo (x); efetivo nulo se I − A for singular."""
+
+    id: int
+    nome: str
+    proprio: float
+    efetivo: float | None
+
+
+class AnaliseRiscoSaida(BaseModel):
+    """Resultado de GET /riscos, com o diagnóstico de I − A."""
+
+    invertivel: bool
+    determinante: float
+    condicao: float
+    aviso: str
+    equipamentos: list[RiscoEquipamentoSaida]

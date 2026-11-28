@@ -8,6 +8,7 @@ concorrente, trocar por consultas e atualizações por id no RepositorioSqlite.
 """
 
 import os
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 
@@ -16,12 +17,12 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.esquemas import AtivoSaida, NovaVulnerabilidade, NovoAtivo, NovoStatus, DadosAtivo
-from api.esquemas import VulnerabilidadeSaida
+from api.esquemas import AnaliseRiscoSaida, NovaDependencia, VulnerabilidadeSaida
 from modelos import Ativo, Inventario, TipoAtivo, Vulnerabilidade, classe_do_tipo, criar_ativo
-from persistencia import ativo_para_dict, vulnerabilidade_para_dict
-from repositorio import RepositorioInventario, RepositorioSqlite
+from persistencia import ARQ_JSON, ativo_para_dict, vulnerabilidade_para_dict
+from repositorio import RepositorioInventario, RepositorioJson, RepositorioSqlite
+from risco.analise import analisar
 
-CAMINHO_BANCO_PADRAO = "dados/inventario.db"
 PASTA_WEB = Path(__file__).parent.parent / "web"
 
 app = FastAPI(title="Inventário de Ativos de TI", version="3.0")
@@ -36,11 +37,45 @@ def pagina_inicial() -> RedirectResponse:
 
 
 def obter_repositorio() -> RepositorioInventario:
-    """Banco indicado pela variável INVENTARIO_DB (os testes trocam por um banco temporário)."""
-    return RepositorioSqlite(Path(os.environ.get("INVENTARIO_DB", CAMINHO_BANCO_PADRAO)))
+    """JSON (requisito 2 do Trabalho 02), o mesmo arquivo do terminal; caminho em INVENTARIO_JSON.
+
+    shortcut: com INVENTARIO_DB definido a API usa o SQLite da S3_19, que não guarda as
+    dependências entre equipamentos; para o risco efetivo, use o JSON.
+    """
+    if "INVENTARIO_DB" in os.environ:
+        return RepositorioSqlite(Path(os.environ["INVENTARIO_DB"]))
+    return RepositorioJson(Path(os.environ.get("INVENTARIO_JSON", ARQ_JSON)))
 
 
 Repositorio = Annotated[RepositorioInventario, Depends(obter_repositorio)]
+
+
+@app.get("/saude")
+def saude() -> dict:
+    """Verificação de funcionamento usada pelo healthcheck do container."""
+    return {"status": "ok"}
+
+
+@app.get("/riscos", response_model=AnaliseRiscoSaida)
+def consultar_riscos(repositorio: Repositorio) -> dict:
+    """Risco próprio e efetivo de cada equipamento; avisa quando I − A não é invertível."""
+    return asdict(analisar(repositorio.carregar()))
+
+
+@app.put("/ativos/{id_ativo}/dependencias/{id_origem}", response_model=AtivoSaida)
+def definir_dependencia(
+    id_ativo: int, id_origem: int, dados: NovaDependencia, repositorio: Repositorio
+) -> dict:
+    """Define a fração do risco de id_origem transmitida a id_ativo (0 remove)."""
+    inventario = repositorio.carregar()
+    _ativo_ou_404(inventario, id_ativo)
+    _ativo_ou_404(inventario, id_origem)
+    try:
+        inventario.definir_dependencia(id_ativo, id_origem, dados.fracao)
+    except ValueError as erro:  # depender de si mesmo ou soma da linha >= 1
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(erro)) from erro
+    repositorio.salvar(inventario)
+    return ativo_para_dict(inventario.buscar_por_id(id_ativo))
 
 
 def _ativo_ou_404(inventario: Inventario, id_ativo: int) -> Ativo:
