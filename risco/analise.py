@@ -4,11 +4,12 @@ Monta M, v e A do inventário persistido, verifica se I − A é invertível e s
 (I − A)x = b.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from modelos import Inventario
+from risco.grafo import encontrar_ciclo
 from risco.matrizes import NOTA_CVSS_POR_SEVERIDADE, risco_proprio
 from risco.sistemas import eh_singular, matriz_do_sistema
 
@@ -47,6 +48,8 @@ class AnaliseRisco:
     determinante: float
     condicao: float
     aviso: str = ""
+    # ciclo de dependências achado pela DFS (S4_10), como [a, b, ..., a]; vazio se não houver
+    ciclo: list[int] = field(default_factory=list)
 
 
 def montar_modelo(inventario: Inventario) -> ModeloRisco:
@@ -87,9 +90,12 @@ def analisar(inventario: Inventario) -> AnaliseRisco:
     determinante = float(np.linalg.det(coeficientes))
     condicao = float(np.linalg.cond(coeficientes))
 
+    ciclo = encontrar_ciclo(inventario)
     aviso = ""
     if eh_singular(coeficientes):
         aviso = "I − A não é invertível (determinante ≈ 0): o risco efetivo não pode ser calculado."
+        if ciclo:
+            aviso += f" O risco circula no ciclo {' → '.join(map(str, ciclo))}."
     elif condicao > LIMITE_CONDICAO:
         aviso = f"I − A é mal condicionada (cond = {condicao:.1e}): a solução não é confiável."
     invertivel = not aviso
@@ -100,4 +106,4 @@ def analisar(inventario: Inventario) -> AnaliseRisco:
         RiscoEquipamento(id_, nome, float(p), None if e is None else float(e))
         for id_, nome, p, e in zip(modelo.ids, modelo.nomes, proprio, efetivo)
     ]
-    return AnaliseRisco(equipamentos, invertivel, determinante, condicao, aviso)
+    return AnaliseRisco(equipamentos, invertivel, determinante, condicao, aviso, ciclo)
